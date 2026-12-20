@@ -199,8 +199,18 @@ map(
 )
 map('n', '<leader>xx', function() vim.diagnostic.setqflist({ open = true }) end, 'Diagnostics -> quickfix')
 map('n', '<leader>xd', vim.diagnostic.open_float, 'Line diagnostics')
-map('n', ']e', function() vim.diagnostic.jump({ count = 1, severity = 'ERROR', float = true }) end, 'Next error')
-map('n', '[e', function() vim.diagnostic.jump({ count = -1, severity = 'ERROR', float = true }) end, 'Prev error')
+map(
+  'n',
+  ']e',
+  function() vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.ERROR, float = true }) end,
+  'Next error'
+)
+map(
+  'n',
+  '[e',
+  function() vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR, float = true }) end,
+  'Prev error'
+)
 map('n', ']]', function() Snacks.words.jump(vim.v.count1) end, 'Next reference')
 map('n', '[[', function() Snacks.words.jump(-vim.v.count1) end, 'Prev reference')
 

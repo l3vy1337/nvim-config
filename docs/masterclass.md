@@ -101,12 +101,12 @@ Learn these first. Find everything else with `<Space>` and which-key.
 4. Run `:CodeDiff install` once. It installs the diff library that the review tab uses.
 5. Run `:Mason` and install the tools for your languages. A language server starts only when its binary is on `PATH`.
 
-   | Kind             | Names in this config                                                                                                                                                             |
-   | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | Language servers | gopls, rust_analyzer, vtsls, clangd, omnisharp, lua_ls, dockerls, docker_compose_language_service, neocmake, prismals, jsonls, marksman, helm_ls, basedpyright and ruff (Python) |
-   | Formatters       | stylua, goimports, gofumpt, rustfmt, prettier, shfmt, cmake_format, sqlfluff                                                                                                     |
-   | Linters          | golangci-lint, hadolint, markdownlint-cli2                                                                                                                                       |
-   | Debuggers        | delve for Go, codelldb for Rust, C, and C++                                                                                                                                      |
+   | Kind             | Names in this config                                                                                                                                                      |
+   | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Language servers | gopls (Go), vtsls (JavaScript, TypeScript, React), clangd (Qt C++), qmlls (Qt QML, ships with Qt), jdtls (Java, runs on Java 21 or newer) and lua_ls (this Neovim config) |
+   | Formatters       | stylua, goimports, gofumpt, rustfmt, prettier, shfmt, cmake_format, sqlfluff                                                                                              |
+   | Linters          | golangci-lint, hadolint, markdownlint-cli2                                                                                                                                |
+   | Debuggers        | delve for Go, codelldb for Rust, C, and C++                                                                                                                               |
 
 6. Keep the config committed. `~/.config/nvim` is a git repository. Commit after every plugin update or config change, including `nvim-pack-lock.json`, so you can roll back a bad update (section 7). On the work machine, clone or copy the repository instead of copying files by hand.
 7. Choose the default agent. Set `vim.g.agent = 'claude'` (or `'grok'`) in `init.lua`, or export `NVIM_AGENT` in your shell. With neither set, `<Space>aa` starts the first installed of `grok` and `claude`.
@@ -939,8 +939,6 @@ The list belongs to the project directory, so each worktree tab has its own list
 | Next and previous use of the word under the cursor                   | `]]`, `[[`                   |
 | Inlay hints, diagnostic virtual lines                                | `<Space>uh`, `<Space>uv`     |
 
-Python uses basedpyright for types and ruff for lint diagnostics, installed with `:MasonInstall basedpyright ruff`. Each server starts only when its binary is installed.
-
 Completion uses the blink defaults. `<C-y>` accepts, `<C-n>` and `<C-p>` move, `<C-space>` opens the menu or the docs, and `<C-e>` cancels. `<Tab>` jumps to the next snippet field.
 
 ### Motion and text objects
@@ -1484,4 +1482,4 @@ What was tested on the home machine, from the verification runs:
 - Worktree tasks: creation with the `.env` copy, the tab and its working directory, an agent per task, the first prompt reaching the agent, the picker columns, review against the merge base, and removal with every confirmation. Against a local bare repository standing in for GitLab, not a real GitLab: the push guard (pushes blocked from the task, allowed from the main checkout), `<Space>Wp` (push, merge request link opened, guard off afterward, guard back after a rejected push), and `<Space>Wd` after a simulated squash merge, with and without deleting the remote branch.
 - Checkpoints: `<Space>gc` and `<Space>gn`, with a new untracked file included, and `HEAD` and the index untouched. A checkpoint in a linked worktree stays separate from the main checkout's.
 - Navigation: `nvim .` opening the tree beside the dashboard, the tree rooted at the repository from a subdirectory, opening a file from the tree, the highlighted active tab, `<S-l>`, `<Space>bb`, `<Space>bj`, `-` moving into the tree, `:q` in the last file quitting Neovim, no blank or directory rows in `<Space><Space>`, and harpoon (`<Space>H`, `<Space>1`, `<Space>2`, `<Space>h`).
-- `<Space>sr` opening grug-far, `<Space>st` and `]t` finding TODOs, `<Space>gs` opening the git status picker, and basedpyright attaching to a Python file with `<Space>ss` listing its symbols.
+- `<Space>sr` opening grug-far, `<Space>st` and `]t` finding TODOs, `<Space>gs` opening the git status picker, and gopls, vtsls, clangd and qmlls attaching to Go, TSX, C++ and QML files, with jdtls staying off and silent while it is not installed.

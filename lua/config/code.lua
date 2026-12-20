@@ -19,7 +19,14 @@ vim.lsp.config('lua_ls', {
   settings = {
     Lua = {
       runtime = { version = 'LuaJIT' },
-      workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
+      workspace = {
+        checkThirdParty = false,
+        library = { -- plugins that define globals: Snacks, MiniIcons
+          vim.env.VIMRUNTIME,
+          vim.fn.stdpath('data') .. '/site/pack/core/opt/snacks.nvim',
+          vim.fn.stdpath('data') .. '/site/pack/core/opt/mini.nvim',
+        },
+      },
     },
   },
 })
@@ -32,32 +39,17 @@ vim.lsp.config('gopls', {
     },
   },
 })
--- mason's binary is `OmniSharp`, lspconfig expects `omnisharp`
-vim.lsp.config(
-  'omnisharp',
-  { cmd = { 'OmniSharp', '-z', '--hostPID', tostring(vim.fn.getpid()), '--encoding', 'utf-8', '--languageserver' } }
-)
-
 -- Enable a server only when its binary exists: a missing tool means no server, not an error.
-for _, name in ipairs({
-  'gopls',
-  'rust_analyzer',
-  'vtsls',
-  'clangd',
-  'omnisharp',
-  'lua_ls',
-  'dockerls',
-  'docker_compose_language_service',
-  'neocmake',
-  'prismals',
-  'jsonls',
-  'marksman',
-  'helm_ls',
-  'basedpyright',
-  'ruff',
+-- Server -> binary, because a server whose cmd is a function (jdtls) hides its binary.
+for name, bin in pairs({
+  gopls = 'gopls', -- Go
+  vtsls = 'vtsls', -- JavaScript, TypeScript, React (jsx/tsx)
+  clangd = 'clangd', -- Qt C++
+  qmlls = 'qmlls', -- Qt QML, ships with Qt
+  jdtls = 'jdtls', -- Java, needs Java 21+ to run
+  lua_ls = 'lua-language-server', -- this Neovim config
 }) do
-  local cmd = (vim.lsp.config[name] or {}).cmd
-  if type(cmd) == 'function' or (type(cmd) == 'table' and vim.fn.executable(cmd[1]) == 1) then vim.lsp.enable(name) end
+  if vim.fn.executable(bin) == 1 then vim.lsp.enable(name) end
 end
 
 -- gd gr gI gy gD open the picker (lua/config/nav.lua). Native: K hover, gO symbols, i_<C-s> signature
@@ -158,6 +150,7 @@ local parsers = {
   'gowork',
   'helm',
   'html',
+  'java',
   'javascript',
   'jsdoc',
   'json',
@@ -168,6 +161,7 @@ local parsers = {
   'markdown_inline',
   'prisma',
   'python',
+  'qmljs',
   'query',
   'regex',
   'rust',
