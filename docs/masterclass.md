@@ -910,7 +910,7 @@ Completion uses the blink defaults. `<C-y>` accepts, `<C-n>` and `<C-p>` move, `
 
 ### Motion and text objects
 
-- `s` then two characters jumps anywhere on screen (flash). `S` selects a treesitter node. In an operator, `r` acts at a remote spot, so `yr` yanks something elsewhere without moving.
+- `s`, `S` and `c` are native Vim. In visual mode `s` and `c` both replace the selection. In normal mode `s` substitutes the character under the cursor and `S` the whole line. Jump with search (`/`), `]f`/`[f` and the pickers.
 - `]f` `[f` jump to the next and previous function, `]a` `[a` to arguments. `]c` `[c` jump to classes in code and to changes in a diff window.
 - `[x` jumps to the start of the enclosing scope. The context lines at the top of the window show where you are.
 - Text objects: `af` `if` function, `ac` `ic` class, `ao` `io` block, `aa` `ia` argument, `aq` `iq` quote, `ab` `ib` bracket, `at` `it` tag, `ai` `ii` indent scope, `ih` hunk. Combine them with an operator, such as `daf` to delete a function or `cia` to change an argument.
@@ -1209,8 +1209,6 @@ The test keys run Go tests through neotest. For other languages, run the test co
 | `]A` `[A` | Next, previous argument end | Same, at the end |
 | `[x` | Jump to the start of the scope | Finding which function you are in |
 | `]h` `[h` | Next, previous hunk (git buffers) | Reviewing in a normal buffer |
-| `s` | Flash jump | Jumping to anything on screen |
-| `S` | Flash treesitter select | Selecting a whole node |
 | `gd` `gr` `gI` `gy` `gD` | Definition, references, implementation, type definition, declaration | Reading code |
 | `K` | Hover | Reading the docs of a symbol |
 | `gO` | Document symbols | An outline of the file |

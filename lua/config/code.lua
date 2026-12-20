@@ -137,15 +137,11 @@ ai.setup({
   -- keep native v_an/v_in (treesitter node select) and v_al/v_il
   mappings = { around_next = '', inside_next = '', around_last = '', inside_last = '' },
 })
-require('mini.surround').setup({ -- gs prefix keeps `s` for flash
+require('mini.surround').setup({ -- gs prefix: s, S and c stay native
   mappings = { add = 'gsa', delete = 'gsd', replace = 'gsr', find = 'gsf', find_left = 'gsF', highlight = 'gsh', update_n_lines = 'gsn',
     suffix_last = '', suffix_next = '' }, -- no gsdn/gsdl variants: keeps gsd instant
 })
 require('mini.pairs').setup({ modes = { insert = true, command = false, terminal = false } })
-require('flash').setup({ modes = { search = { enabled = false }, char = { enabled = false } } })
-map({ 'n', 'x', 'o' }, 's', function() require('flash').jump() end, 'Flash jump')
-map({ 'n', 'x', 'o' }, 'S', function() require('flash').treesitter() end, 'Flash treesitter select')
-map('o', 'r', function() require('flash').remote() end, 'Flash remote')
 
 ---------------------------------------------------------------- Run / tasks
 local overseer = require('overseer')

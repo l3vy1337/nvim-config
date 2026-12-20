@@ -159,7 +159,7 @@ vim.diagnostic.config({
   float = { source = true },
 })
 
-vim.api.nvim_create_autocmd('TextYankPost', { callback = function() vim.hl.on_yank() end })
+vim.api.nvim_create_autocmd({ 'TextYankPost', 'TextPutPost' }, { callback = function() vim.hl.hl_op() end })
 
 -- LSP progress -> native progress messages: ui2 message line, lualine's lsp_status
 -- and the terminal's taskbar progress (OSC 9;4).

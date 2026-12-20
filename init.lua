@@ -63,7 +63,6 @@ vim.pack.add({
   { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
   { src = gh('nvim-treesitter/nvim-treesitter-textobjects'), version = 'main' },
   gh('nvim-treesitter/nvim-treesitter-context'),
-  gh('folke/flash.nvim'),
   gh('stevearc/overseer.nvim'),
   gh('nvim-lua/plenary.nvim'),
   gh('nvim-neotest/nvim-nio'),

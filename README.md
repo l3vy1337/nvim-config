@@ -220,8 +220,7 @@ The which-key label of a toggle shows what pressing it does, such as **Enable wr
 
 | Key | Action |
 | --- | --- |
-| `s`, `S` | flash jump, flash treesitter select |
-| `r` (operator pending) | flash remote, such as `yr` |
+| `s`, `S`, `c` | native: visual `s`/`c` replace the selection, `s` substitutes a character, `S` the line |
 | `gsa`, `gsd`, `gsr` | add, delete, replace surrounding |
 | `af` `if`, `ac` `ic`, `ao` `io` | function, class, block text objects |
 | `aa` `ia`, `aq` `iq`, `ab` `ib`, `at` `it` | argument, quote, bracket, tag text objects |
