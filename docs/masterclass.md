@@ -43,7 +43,7 @@ Every task runs through the same six stages. Each stage has a few keys.
 | Watch      | Let it work. Glance at the changed files                 | the "Agent changed N files" notice, `<Space>fm`      |
 | Review     | Read every hunk. Approve or reject each one              | `<Space>gd`, `<Space>ghs`, `<Space>ghr`, `<Space>ar` |
 | Verify     | Ask for evidence, and rerun one check yourself           | `<Space>tr`, `<Space>rs`, `<Space>aQ`                |
-| Ship       | Commit, push, merge, clean up                            | `<Space>gg`, `<Space>Wm`, `<Space>Wd`                |
+| Ship       | Commit, push, open the MR, clean up after the merge      | `<Space>gg`, `<Space>Wp`, `<Space>Wd`                |
 
 ### Git is the record of what you approved
 
@@ -175,17 +175,40 @@ If the ticket is noisy or vague, ask the agent to restate it first, before any t
 ### Step 3. Create the task
 
 1. Press `<Space>Wn`.
-2. Type the task name: `export last row`. It becomes the slug `export-last-row`.
-3. Confirm the base branch. The default is your current branch, here `main`.
+2. Type the full branch name, exactly as your team names branches: `fix/ENG-142-export-last-row`. Nothing is added to it and nothing is changed. git must accept the name (`git check-ref-format --branch`), and no local branch may have it yet. Otherwise you get an error and nothing is created.
+3. Confirm the base. The default is the remote's default branch, here `origin/main`, read from `origin/HEAD`. When the repository has no `origin/HEAD`, the default is a local `main` or `master`, then your current branch. You can type any other branch.
 4. Type the first prompt, or leave it empty. The input takes one line. For a longer prompt, leave it empty and type the prompt in the agent split.
 
 What happens:
 
-- git creates the branch `agent/export-last-row` and a worktree at `~/dev/orders-service.worktrees/export-last-row`.
-- The base branch is recorded in git config, so later reviews compare against it.
+- When the base is a remote branch such as `origin/main`, git fetches it first (`git fetch origin main`), so the task starts from the newest `main`, not from whatever you fetched last. If the fetch fails, for example offline, a warning says so and the task starts from your local `origin/main`.
+- git creates the branch `fix/ENG-142-export-last-row` from the base with `--no-track`. It has no upstream, so it never tracks `main`.
+- The worktree is `~/dev/orders-service.worktrees/fix-ENG-142-export-last-row`: the branch name with each `/` turned into `-`, in a folder next to the repository.
+- The base is recorded in git config (`branch.fix/ENG-142-export-last-row.agentBase`). Reviews and the picker compare against it.
+- Pushes from the worktree are blocked. See "The push guard" below.
 - `.env` and `.env.local` are copied into the worktree when they exist. To copy more files, set `vim.g.worktree_copy`.
-- A new tab opens with its working directory set to the worktree. The right end of the statusline shows the branch, `agent/export-last-row`.
+- A new tab opens with its working directory set to the worktree. The right end of the statusline shows the branch, `fix/ENG-142-export-last-row`.
 - The default agent starts in a split on the right, in the worktree directory. If you typed a first prompt, it is sent and submitted.
+
+### The push guard
+
+Nothing from a task reaches the remote until you have reviewed it and pressed `<Space>Wp`. `<Space>Wn` sets a dead push URL for every remote, in the new worktree's own git config:
+
+```text
+git config extensions.worktreeConfig true    # in the repository, once
+git config --worktree remote.origin.pushurl /dev/null/push-blocked-use-<Space>Wp-in-nvim
+```
+
+Every push to `origin` from the worktree then fails at once with `fatal: '/dev/null/push-blocked-use-<Space>Wp-in-nvim' does not appear to be a git repository`. That covers the agent running `git push` or `git push -u origin HEAD`, and `P` in lazygit inside the task tab. Fetch and pull still work, because they use the normal URL.
+
+Your main checkout is not affected. The setting lives in `.git/worktrees/<name>/config.worktree`, which only that worktree reads, and git deletes that file with the worktree. The one change to the shared `.git/config` is the line `extensions.worktreeConfig = true`. The tests compared `git config --list --show-origin` in the main checkout before and after a full run, and that line was the only difference. Pushing from the main checkout keeps working.
+
+The limits:
+
+- It stops accidents, not intent. A push to an explicit URL, such as `git push git@gitlab.com:team/repo.git HEAD`, bypasses it, and so does `git config --worktree --unset remote.origin.pushurl`. The agent's permission settings are the second layer: deny `git push` in Claude Code's permission rules, and use Grok's equivalent setting (unverified).
+- Only remotes that exist when the task is created are blocked.
+- If a remote already has its own `pushurl` in `.git/config`, git pushes to every push URL, so the guard can't stop it. `<Space>Wn` warns when that happens.
+- Worktrees created before this guard existed have none.
 
 ### Step 4. Give the goal and the context
 
@@ -258,26 +281,37 @@ In Claude Code with pstack, `/pstack:no-comments` sends the comments to a separa
 
 1. `<Space>gD` shows only the staged changes. This is exactly what you approved.
 2. `<Space>gg` opens lazygit in the worktree. Press `c`, write the message, and confirm. `q` closes lazygit.
-3. Or ask the agent to commit with a message you approve. It works in its own worktree, so it can't touch your main checkout.
+3. Or ask the agent to commit with a message you approve. It works in its own worktree, so it can't touch your main checkout, and the push guard stops it from pushing.
 
 ### Step 11. Review the whole branch
 
 Press `<Space>Wr`. The review tab compares the merge base of `main` and the task branch with the working tree. It shows committed and uncommitted changes together, the way a PR reviewer sees the branch. Do one last pass here.
 
-### Step 12. Ship
+### Step 12. Push and open the merge request
 
-Pick one:
+1. Press `<Space>Wp` in the task tab, or `<C-o>` on the task's row in the `<Space>Ww` picker.
+2. It asks first. The question shows the branch, the remote, and how many commits are ahead of the base: `Push fix/ENG-142-export-last-row to origin? 3 commit(s) ahead of origin/main.` If files are uncommitted, it adds that they are not pushed. Commit them first (step 10).
+3. On yes, it lifts the push guard for this worktree and runs `git push -u origin fix/ENG-142-export-last-row`. The branch now tracks its own remote branch, `origin/fix/ENG-142-export-last-row`, not `main`.
+4. GitLab answers a push with `To create a merge request for <branch>, visit:` and a link. GitHub prints a similar "Create a pull request" link. `<Space>Wp` finds that link and offers to open it in the browser. Write the merge request there and ask for review.
+5. If the push fails, it shows git's error and puts the guard back.
 
-- **Open a PR.** In lazygit, press `P` to push. Then open the PR in the browser, or ask the agent to run `gh pr create` with a short description and the evidence. If your team has branch naming rules, rename the branch in lazygit first: the branches panel, then `R`.
-- **Merge locally.** Press `<Space>Wm`. It merges the task into its base, fast-forward when it can, or with a merge commit otherwise. It asks first. The base branch must be checked out in some worktree, usually your main checkout. Uncommitted changes in the task are not included, so commit first.
+After a successful push, the guard stays off for this worktree, and the notice says so. Review fixes then go up with a plain `git push`, `P` in lazygit, or `<Space>Wp` again. It also means the agent can push from this worktree from now on.
 
-### Step 13. Clean up
+The push runs in the background, so you can keep working. git can't ask for a password inside Neovim, so it fails instead of waiting (`GIT_TERMINAL_PROMPT=0`). Use an SSH key loaded in ssh-agent or a credential helper. _Inferred_: an SSH key with a passphrase and no ssh-agent may prompt on the terminal behind Neovim.
 
-Press `<Space>Wd`. It asks before anything destructive:
+Nothing in this config merges task branches locally. The merge happens on GitLab, after review.
 
-1. If the worktree has uncommitted changes, it asks whether to discard them.
-2. It asks whether to delete the branch. A plain delete works only for a merged branch. For an unmerged branch it asks again before a force delete.
-3. It stops the task's agent and its tmux session, closes the task's tabs and buffers, and removes the worktree.
+### Step 13. Clean up after the merge
+
+When the merge request is merged, press `<Space>Wd` in the task tab, or `<C-x>` on its row in the picker. It asks before anything destructive. Each question defaults to No:
+
+1. If the worktree has uncommitted changes, it asks whether to discard them. No keeps everything and stops here.
+2. It asks whether to delete the local branch too.
+3. It stops the task's agent and its tmux session, closes the task's tabs and buffers, and removes the worktree folder.
+4. If you said yes to the branch, it tries `git branch -d`. GitLab often squash-merges, and then the branch's own commits are not in your `main`, so the plain delete refuses. It then asks again: `<branch> is not merged locally. If its MR was merged on GitLab, force delete is safe.` `git branch -D` runs only on yes.
+5. After the local branch is gone, it checks the remote with `git ls-remote`. If the branch still exists there, it asks whether to delete it with `git push origin --delete <branch>`. GitLab usually deletes the source branch on merge, and then this question doesn't appear.
+
+`git branch -d` also succeeds when the branch matches its pushed upstream, even before the merge request is merged. The work is then still on the remote, and step 5 asks before touching it.
 
 ### The flow on one page
 
@@ -293,8 +327,8 @@ Press `<Space>Wd`. It asks before anything destructive:
 | Verify          | `<Space>tr`, `<Space>rs`, `<Space>aQ`                                |
 | Commit          | `<Space>gD`, `<Space>gg`, `c`                                        |
 | Branch review   | `<Space>Wr`                                                          |
-| Ship            | `P` in lazygit, or `<Space>Wm`                                       |
-| Clean up        | `<Space>Wd`                                                          |
+| Push and MR     | `<Space>Wp`, then open the link                                      |
+| Clean up        | `<Space>Wd`, after the merge                                         |
 
 ## 4. Playbooks by task type
 
@@ -399,23 +433,23 @@ Pick by what you need.
 
 **Run their code and get a second reader.**
 
-1. `git fetch`, then `<Space>Wn`. Name it `review-pr-512`. Set the base to `origin/feature-x`.
+1. `git fetch`, then `<Space>Wn`. Name the branch `review/pr-512`. Set the base to `origin/feature-x`.
 2. First prompt: the branch review template. It is read-only.
 3. In that tab, `<Space>gm` shows the branch against the default branch, the PR view. _Inferred_: it reads the tab's directory.
 4. Run their tests with `<Space>tT` or `<Space>rs`.
 5. Write your review in the PR. Check every agent finding against the code before you post it.
-6. `<Space>Wd` when done. Delete the local branch.
+6. `<Space>Wd` when done. Delete the local branch. It was never pushed, so no remote question follows.
 
 ### 4.9 Several tasks in parallel
 
 Scale: one worktree per agent. Lauren Tan's guide gives the reason. Parallel agents in one working tree overwrite each other, and nobody can tell which agent changed what.
 
 1. `<Space>Wn` once per task. Each task gets its own branch, worktree, tab, and agent. The new tab opens the file tree at the worktree, and the right end of the buffer bar names each tab by its branch.
-2. Switch tasks with `<Space>Ww`. Each row shows the branch, its base, commits ahead and behind, the number of changed files, and "agent running". `<CR>` opens the task's tab. Native `gt` and `gT` also cycle tabs.
+2. Switch tasks with `<Space>Ww`. Each row shows the branch, its base, commits ahead and behind, the number of changed files, "pushed" or "local only", and "agent running". "pushed" means `origin/<branch>` exists in your last fetch. `<CR>` opens the task's tab. Native `gt` and `gT` also cycle tabs.
 3. In each tab, the `<Space>a` sends go to that tab's agent. `<Space>aa` shows or hides that tab's agent.
 4. With several tabs open, the buffer bar shows only the files under the current tab's worktree, plus the file you are in. Harpoon keeps one list per worktree, so `<Space>1` jumps to that task's first pinned file.
 5. Review each task with `<Space>Wr`, or `<C-e>` on its row in the `<Space>Ww` picker.
-6. Merge with `<Space>Wm`, or `<C-y>` in the picker. Remove with `<Space>Wd`, or `<C-x>` in the picker.
+6. Ship each task on its own. `<Space>Wp`, or `<C-o>` in the picker, pushes it and offers its merge request link. After the merge, remove it with `<Space>Wd`, or `<C-x>` in the picker.
 
 Rules that keep parallel work sane:
 
@@ -460,7 +494,7 @@ For Rust, C, and C++, install codelldb with `:Mason`. `<Space>dc` asks for the e
 
 ### 4.12 Merge conflicts
 
-Conflicts happen when `<Space>Wm` or a rebase can't merge on its own.
+Conflicts happen when you rebase a task onto a newer `main` or merge `main` into it, for example because GitLab says the merge request can't merge. Resolve them in the task's worktree, then push again.
 
 **Resolve in the review tab.** _Inferred from the codediff source and docs_:
 
@@ -793,28 +827,29 @@ An agent's claim of success is not evidence. Evidence is something you can check
 
 ## 7. Recovery and failure modes
 
-| Symptom                                                                              | Fix                                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Neovim prints "This config needs the official Neovim at ~/.local/bin/nvim" and stops | Your shell still runs the old, uninstalled `/usr/bin/nvim` from its command cache. Run `hash -r` or open a new terminal, then start `nvim` again. `which -a nvim` should list only `~/.local/bin/nvim` |
-| The agent made a few bad edits                                                       | `<Space>ghr` on each bad hunk, or `X` on a file in the review tab                                                                                                                                      |
-| The whole task went wrong                                                            | `<Space>Wd`, discard the changes, and delete the branch. Start again with `<Space>Wn` and a better prompt                                                                                              |
-| The agent went wrong in your main checkout                                           | `<Space>ghR` resets a file. Set everything aside reversibly with `git stash -u`                                                                                                                        |
-| You want a file back as it was at the checkpoint                                     | `git restore --source=refs/worktree/agent/checkpoint -- <path>`, run in the worktree that saved it                                                                                                     |
-| The agent edited a file you had unsaved changes in                                   | Neovim does not reload a modified buffer. It warns instead. Save before you hand off a file, and compare with `<Space>gd`                                                                              |
-| The agent split disappeared                                                          | `<Space>aa` shows it. `<Space>as` lists every running session                                                                                                                                          |
-| Neovim quit or crashed                                                               | Inside tmux the agents keep running. Reopen `nvim` in the same directory, `<Space>qs`, then `<Space>aa` reattaches                                                                                     |
-| Worktree tabs are gone after a restart                                               | Sessions save the first tab only. Reopen each task with `<Space>Ww`                                                                                                                                    |
-| Text went to the wrong agent                                                         | Sends don't press Enter. Go to that agent, clear the input, and send again from the right tab                                                                                                          |
-| `<Space>aa` says `grok is not installed`                                             | Install Grok, or press `<Space>as` to pick another agent, or set `vim.g.agent`                                                                                                                         |
-| `<Space>aa` says `No agent CLI found`                                                | Neither `grok` nor `claude` is on `PATH`. Install one, or set `vim.g.agent`                                                                                                                            |
-| `<Space>aa` says `Unknown agent`                                                     | sidekick has no tool with that name. See section 2, "Work: kitty and Grok"                                                                                                                             |
-| `<C-.>` does nothing                                                                 | The terminal doesn't send it. Use `<Space>aa` and `<C-h>` `<C-l>`                                                                                                                                      |
-| "Agent changed N files" when no agent ran                                            | The notice fires for any change on disk to an open buffer, such as a branch switch. Ignore it                                                                                                          |
-| The review tab is empty, but the work exists                                         | The work is committed. Use `<Space>gm` or `<Space>Wr`                                                                                                                                                  |
-| `<Space>Wm` says the base is not checked out                                         | Check out the base branch in your main checkout, then merge again                                                                                                                                      |
-| `<Space>gn` says `No checkpoint yet`                                                 | Press `<Space>gc` first                                                                                                                                                                                |
-| Startup is slow on WSL                                                               | Set `appendWindowsPath = false` (section 2)                                                                                                                                                            |
-| A plugin update broke something                                                      | Roll back the lockfile, as below                                                                                                                                                                       |
+| Symptom                                                                                                                                 | Fix                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Neovim prints "This config needs the official Neovim at ~/.local/bin/nvim" and stops                                                    | Your shell still runs the old, uninstalled `/usr/bin/nvim` from its command cache. Run `hash -r` or open a new terminal, then start `nvim` again. `which -a nvim` should list only `~/.local/bin/nvim` |
+| The agent made a few bad edits                                                                                                          | `<Space>ghr` on each bad hunk, or `X` on a file in the review tab                                                                                                                                      |
+| The whole task went wrong                                                                                                               | `<Space>Wd`, discard the changes, and delete the branch. Start again with `<Space>Wn` and a better prompt                                                                                              |
+| The agent went wrong in your main checkout                                                                                              | `<Space>ghR` resets a file. Set everything aside reversibly with `git stash -u`                                                                                                                        |
+| You want a file back as it was at the checkpoint                                                                                        | `git restore --source=refs/worktree/agent/checkpoint -- <path>`, run in the worktree that saved it                                                                                                     |
+| The agent edited a file you had unsaved changes in                                                                                      | Neovim does not reload a modified buffer. It warns instead. Save before you hand off a file, and compare with `<Space>gd`                                                                              |
+| The agent split disappeared                                                                                                             | `<Space>aa` shows it. `<Space>as` lists every running session                                                                                                                                          |
+| Neovim quit or crashed                                                                                                                  | Inside tmux the agents keep running. Reopen `nvim` in the same directory, `<Space>qs`, then `<Space>aa` reattaches                                                                                     |
+| Worktree tabs are gone after a restart                                                                                                  | Sessions save the first tab only. Reopen each task with `<Space>Ww`                                                                                                                                    |
+| Text went to the wrong agent                                                                                                            | Sends don't press Enter. Go to that agent, clear the input, and send again from the right tab                                                                                                          |
+| `<Space>aa` says `grok is not installed`                                                                                                | Install Grok, or press `<Space>as` to pick another agent, or set `vim.g.agent`                                                                                                                         |
+| `<Space>aa` says `No agent CLI found`                                                                                                   | Neither `grok` nor `claude` is on `PATH`. Install one, or set `vim.g.agent`                                                                                                                            |
+| `<Space>aa` says `Unknown agent`                                                                                                        | sidekick has no tool with that name. See section 2, "Work: kitty and Grok"                                                                                                                             |
+| `<C-.>` does nothing                                                                                                                    | The terminal doesn't send it. Use `<Space>aa` and `<C-h>` `<C-l>`                                                                                                                                      |
+| "Agent changed N files" when no agent ran                                                                                               | The notice fires for any change on disk to an open buffer, such as a branch switch. Ignore it                                                                                                          |
+| The review tab is empty, but the work exists                                                                                            | The work is committed. Use `<Space>gm` or `<Space>Wr`                                                                                                                                                  |
+| `git push` in a task worktree fails with `fatal: '/dev/null/push-blocked-use-<Space>Wp-in-nvim' does not appear to be a git repository` | That is the push guard. Review, commit, then press `<Space>Wp`                                                                                                                                         |
+| `<Space>Wp` fails with an authentication error                                                                                          | git can't ask for a password inside Neovim. Load your SSH key in ssh-agent or set up a credential helper, then press `<Space>Wp` again                                                                 |
+| `<Space>gn` says `No checkpoint yet`                                                                                                    | Press `<Space>gc` first                                                                                                                                                                                |
+| Startup is slow on WSL                                                                                                                  | Set `appendWindowsPath = false` (section 2)                                                                                                                                                            |
+| A plugin update broke something                                                                                                         | Roll back the lockfile, as below                                                                                                                                                                       |
 
 ### Roll back a plugin update
 
@@ -982,15 +1017,15 @@ Leader is `<Space>`. Keys are grouped as which-key groups them. The last column 
 
 ### `<Space>W` worktree tasks
 
-| Key         | Does                                     | Reach for it when                                        |
-| ----------- | ---------------------------------------- | -------------------------------------------------------- |
-| `<Space>Wn` | New task: branch, worktree, tab, agent   | Any task bigger than a few lines, or running in parallel |
-| `<Space>Ww` | Pick a task                              | Switching tasks, or checking their state                 |
-| `<Space>Wr` | Review the task branch against its base  | Final review before a PR or merge                        |
-| `<Space>Wm` | Merge the task into its base. Asks first | Shipping locally without a PR                            |
-| `<Space>Wd` | Remove this worktree. Asks first         | The task is merged or abandoned                          |
+| Key         | Does                                                       | Reach for it when                                        |
+| ----------- | ---------------------------------------------------------- | -------------------------------------------------------- |
+| `<Space>Wn` | New task: the branch you name, a worktree, a tab, an agent | Any task bigger than a few lines, or running in parallel |
+| `<Space>Ww` | Pick a task                                                | Switching tasks, or checking their state                 |
+| `<Space>Wr` | Review the task branch against its base                    | Final review before you push                             |
+| `<Space>Wp` | Push the branch and offer the merge request link. Asks     | The task is reviewed and committed                       |
+| `<Space>Wd` | Remove this worktree, then the branch. Asks at each step   | The merge request is merged, or the task is abandoned    |
 
-In the `<Space>Ww` picker: `<CR>` opens, `<C-e>` reviews, `<C-y>` merges, `<C-x>` removes.
+In the `<Space>Ww` picker: `<CR>` opens, `<C-e>` reviews, `<C-o>` pushes, `<C-x>` removes. Push is not on `<C-p>`, because `<C-p>` moves up the list in every picker.
 
 ### `<Space>g` git and review
 
@@ -1412,15 +1447,15 @@ One drill a day, 30 to 60 minutes, on a real repository. Each day ends with an o
 
 ### Week 2: worktrees, parallel work, and long runs
 
-| Day | Drill                                                                                                                                                                                               | Done when                                                                                                                                         |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 8   | The first worktree task, the full flow from section 3. `<Space>Wn`, review with `<Space>Wr`, `<Space>Wm`, `<Space>Wd`                                                                               | The task is merged, and `git worktree list` shows only your main checkout                                                                         |
-| 9   | Two tasks in parallel. Switch with `<Space>Ww`. Save a checkpoint with `<Space>gc` in each tab, let both agents continue, then `<Space>gn` in each. Review each with `<C-e>` in the picker          | Each `<Space>gn` showed only its own task's new changes. Two branches are reviewed and merged or pushed, and neither contains the other's changes |
-| 10  | Debugging. Plant a bug the agent fails to fix on the first try. Find the bad value with `<Space>db`, `<Space>td` or `<Space>dc`, and `<Space>de`. Hand it back with the debugging handback template | The agent fixed it using the fact you found                                                                                                       |
-| 11  | Review a colleague's PR. Use `:CodeDiff pr <number>` or a review worktree, plus the branch review template                                                                                          | You posted a review where you checked every agent finding against the code                                                                        |
-| 12  | A long run while you do something else for two hours. Use the overnight contract                                                                                                                    | You audited the run from the decision log and `<Space>Wr`, and reran the done check yourself                                                      |
-| 13  | Recovery drills. Quit Neovim with an agent running and reattach. Reject a whole file. Restore a file from the checkpoint. Roll back the lockfile from a copy                                        | You did each recovery in under a minute, from section 7, without searching                                                                        |
-| 14  | A real ticket, start to finish, timed                                                                                                                                                               | You opened a small PR with the evidence in the description. You wrote down three prompt changes for next time                                     |
+| Day | Drill                                                                                                                                                                                               | Done when                                                                                                                                                     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 8   | The first worktree task, the full flow from section 3. `<Space>Wn` with your team's branch name, review with `<Space>Wr`, commit, `<Space>Wp`, then `<Space>Wd` after the merge                     | You opened the merge request from the link. After the merge, `git worktree list` shows only your main checkout                                                |
+| 9   | Two tasks in parallel. Switch with `<Space>Ww`. Save a checkpoint with `<Space>gc` in each tab, let both agents continue, then `<Space>gn` in each. Review each with `<C-e>` in the picker          | Each `<Space>gn` showed only its own task's new changes. Two branches are reviewed and pushed, each with its own MR, and neither contains the other's changes |
+| 10  | Debugging. Plant a bug the agent fails to fix on the first try. Find the bad value with `<Space>db`, `<Space>td` or `<Space>dc`, and `<Space>de`. Hand it back with the debugging handback template | The agent fixed it using the fact you found                                                                                                                   |
+| 11  | Review a colleague's PR. Use `:CodeDiff pr <number>` or a review worktree, plus the branch review template                                                                                          | You posted a review where you checked every agent finding against the code                                                                                    |
+| 12  | A long run while you do something else for two hours. Use the overnight contract                                                                                                                    | You audited the run from the decision log and `<Space>Wr`, and reran the done check yourself                                                                  |
+| 13  | Recovery drills. Quit Neovim with an agent running and reattach. Reject a whole file. Restore a file from the checkpoint. Roll back the lockfile from a copy                                        | You did each recovery in under a minute, from section 7, without searching                                                                                    |
+| 14  | A real ticket, start to finish, timed                                                                                                                                                               | You opened a small PR with the evidence in the description. You wrote down three prompt changes for next time                                                 |
 
 At work, repeat days 2, 3, and 8 with Grok in kitty before you rely on it. Check that `<Space>aa` starts `grok`, that `<Space>at` reaches it, and that the review tab shows its edits.
 
@@ -1446,7 +1481,7 @@ What was tested on the home machine, from the verification runs:
 - The dashboard, 24-bit color in tmux, which-key, the smart picker, the buffer bar, the explorer picking up new files by itself, `<C-Right>`, and window mode repeating `>`.
 - `<Space>aa` starting Claude and warning when Grok is missing, `<C-h>` and `<C-l>` in and out of the agent, `<C-f>` in the agent, and `/exit` ending the agent's tmux session.
 - The "Agent changed N files" notice, the review tab refreshing while files change, `<Space>ghs` staging exactly one hunk in the review tab and in a normal buffer, lazygit opening and closing, `<Space>tr` running a Go test, and `<C-.>` reaching Neovim in tmux.
-- Worktree tasks: creation with the `.env` copy, the tab and its working directory, an agent per task, the first prompt reaching the agent, the picker columns, review against the merge base, removal with every confirmation, and a fast-forward merge.
+- Worktree tasks: creation with the `.env` copy, the tab and its working directory, an agent per task, the first prompt reaching the agent, the picker columns, review against the merge base, and removal with every confirmation. Against a local bare repository standing in for GitLab, not a real GitLab: the push guard (pushes blocked from the task, allowed from the main checkout), `<Space>Wp` (push, merge request link opened, guard off afterward, guard back after a rejected push), and `<Space>Wd` after a simulated squash merge, with and without deleting the remote branch.
 - Checkpoints: `<Space>gc` and `<Space>gn`, with a new untracked file included, and `HEAD` and the index untouched. A checkpoint in a linked worktree stays separate from the main checkout's.
 - Navigation: `nvim .` opening the tree beside the dashboard, the tree rooted at the repository from a subdirectory, opening a file from the tree, the highlighted active tab, `<S-l>`, `<Space>bb`, `<Space>bj`, `-` moving into the tree, `:q` in the last file quitting Neovim, no blank or directory rows in `<Space><Space>`, and harpoon (`<Space>H`, `<Space>1`, `<Space>2`, `<Space>h`).
 - `<Space>sr` opening grug-far, `<Space>st` and `]t` finding TODOs, `<Space>gs` opening the git status picker, and basedpyright attaching to a Python file with `<Space>ss` listing its symbols.

@@ -6,14 +6,15 @@ You don't need to memorize the keymaps. Press `<Space>` and wait: which-key show
 
 ## Layout
 
-| File                   | Owns                                                                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `init.lua`             | options, and the one `vim.pack.add()` that lists every plugin                                                                      |
-| `lua/config/ui.lua`    | colorscheme, snacks (picker, explorer, notifier, dashboard, indent, words), lualine, bufferline, which-key, `<Space>u` toggles     |
-| `lua/config/nav.lua`   | picker and explorer keys, LSP pickers, buffers, harpoon, search and replace (grug-far), todo comments, windows, quickfix, sessions |
-| `lua/config/code.lua`  | LSP, completion, format, lint, treesitter, editing, tasks, tests, debug                                                            |
-| `lua/config/git.lua`   | live review tab (codediff), hunks (gitsigns), lazygit, checkpoints, the "agent changed files" notice                               |
-| `lua/config/agent.lua` | the agent split (sidekick) and the keys that send context to it                                                                    |
+| File                      | Owns                                                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `init.lua`                | options, and the one `vim.pack.add()` that lists every plugin                                                                      |
+| `lua/config/ui.lua`       | colorscheme, snacks (picker, explorer, notifier, dashboard, indent, words), lualine, bufferline, which-key, `<Space>u` toggles     |
+| `lua/config/nav.lua`      | picker and explorer keys, LSP pickers, buffers, harpoon, search and replace (grug-far), todo comments, windows, quickfix, sessions |
+| `lua/config/code.lua`     | LSP, completion, format, lint, treesitter, editing, tasks, tests, debug                                                            |
+| `lua/config/git.lua`      | live review tab (codediff), hunks (gitsigns), lazygit, checkpoints, the "agent changed files" notice                               |
+| `lua/config/agent.lua`    | the agent split (sidekick) and the keys that send context to it                                                                    |
+| `lua/config/worktree.lua` | one task per git worktree: the branch you name, a tab and an agent; push guard, push with the merge request link, cleanup          |
 
 ## Why it is built this way
 
@@ -46,6 +47,24 @@ If you would rather not stage while you review, press `<Space>gc` after a review
 ### Agent permission modes
 
 Let the agent write files without asking for each edit (Claude: auto or accept-edits mode, `shift+tab`; Grok: its own auto-approve setting). You review in steps 4 to 6 instead, with the whole change in view, and you can reject any hunk. If you want to approve each edit before it lands, use the agent's own manual mode: it asks in its pane, and the review tab still shows the result.
+
+## One task per worktree
+
+`<Space>Wn` asks for a branch name, a base, and an optional first prompt for the agent.
+
+- **The name is yours.** Type the full branch name your team uses, such as `feature/PROJ-123-short-desc`. Nothing is added to it. It must be a valid git branch name that doesn't exist locally yet.
+- **The base is the newest main.** The default is the remote's default branch (`origin/main`, from `origin/HEAD`). git fetches it first, then creates the branch with `--no-track`, so the branch never tracks `main`.
+- **Its own folder, tab, and agent.** The worktree goes to `<repo>.worktrees/feature-PROJ-123-short-desc`, next to the repository. A new tab opens there with its own agent.
+- **The agent can't push.** Every remote gets a dead push URL in that worktree's own config (`git config --worktree`). Your main checkout is not affected.
+
+The flow:
+
+1. `<Space>Wn` and name the branch. The agent works in its worktree.
+2. Review live with `<Space>gd`, then the whole branch against its base with `<Space>Wr`. Commit.
+3. `<Space>Wp` asks first, then runs `git push -u origin <branch>` and offers to open the merge request link that GitLab prints (or GitHub's pull request link). The guard stays off for that worktree afterward, so review fixes can be pushed.
+4. After the merge request is merged, `<Space>Wd` removes the worktree and the branch. After a squash merge, `git branch -d` refuses, and it asks before `-D`. It offers to delete the remote branch only if the branch still exists there. The default is No.
+
+Nothing in this config merges branches locally. The guard stops accidents, not intent: a push to an explicit URL bypasses it. Deny `git push` in the agent's own permission settings as a second layer. `docs/masterclass.md` (section 3) walks through every step.
 
 ## Grok on kitty (work)
 
@@ -109,6 +128,16 @@ In a picker: type to filter, `<C-j>`/`<C-k>` or arrows move, `<CR>` opens, `<C-v
 | `<C-.>`    | focus or unfocus the agent                                                           |
 
 In the agent split: `<C-h>` goes back to the code, `<C-f>` picks a file to mention, `<C-q>` enters normal mode, and `q` (normal mode) hides the split.
+
+### `<Space>W` worktree tasks
+
+| Key  | Action                                                                    |
+| ---- | ------------------------------------------------------------------------- |
+| `Wn` | new task: the branch you name, a worktree, a tab, an agent                |
+| `Ww` | pick a task (`<CR>` open, `<C-e>` review, `<C-o>` push, `<C-x>` remove)   |
+| `Wr` | review the task branch against its base                                   |
+| `Wp` | push the branch and offer the merge request link (asks first)             |
+| `Wd` | remove the worktree, then the branch (asks at each step, after the merge) |
 
 ### `<Space>g` git and review
 
