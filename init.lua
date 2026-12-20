@@ -1,4 +1,10 @@
 vim.loader.enable()
+if not pcall(require, 'string.buffer') then
+  vim.api.nvim_echo({ { ('This config needs the official Neovim at ~/.local/bin/nvim, but this is %s (LuaJIT too old).\n'
+    .. 'Run `hash -r` or open a new terminal, then start nvim again.'):format(vim.v.progpath), 'ErrorMsg' } }, true, {})
+  return
+end
+
 vim.g.mapleader = ' '
 vim.g.maplocalleader = '\\'
 
@@ -27,7 +33,7 @@ o.completeopt = 'menuone,noselect,popup,fuzzy'
 o.foldmethod = 'expr'
 o.foldlevelstart = 99
 o.grepprg = 'rg --vimgrep --smart-case'
-o.sessionoptions = 'buffers,curdir,folds,help,winsize' -- no 'terminal': agent sessions live in tmux
+o.sessionoptions = 'buffers,curdir,folds,globals,help,winsize' -- no 'terminal': agent sessions live in tmux; globals: bufferline pins
 vim.schedule(function() o.clipboard = 'unnamedplus' end) -- WSL: nvim finds win32yank.exe; kitty: OSC 52
 
 vim.g.loaded_nvim_dir_plugin = 1 -- directories open in the snacks explorer
@@ -44,6 +50,9 @@ vim.pack.add({
   { src = gh('nvim-mini/mini.nvim'), version = vim.version.range('0.19') },
   { src = gh('folke/which-key.nvim'), version = 'main' }, -- v3.17.0 double-draws the footer border
   gh('folke/persistence.nvim'),
+  { src = gh('ThePrimeagen/harpoon'), version = 'harpoon2' },
+  gh('MagicDuck/grug-far.nvim'),
+  gh('folke/todo-comments.nvim'),
   -- code
   gh('neovim/nvim-lspconfig'),
   gh('mason-org/mason.nvim'),

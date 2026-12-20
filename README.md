@@ -10,7 +10,7 @@ You don't need to memorize the keymaps. Press `<Space>` and wait: which-key show
 | --- | --- |
 | `init.lua` | options, and the one `vim.pack.add()` that lists every plugin |
 | `lua/config/ui.lua` | colorscheme, snacks (picker, explorer, notifier, dashboard, indent, words), lualine, bufferline, which-key, `<Space>u` toggles |
-| `lua/config/nav.lua` | picker and explorer keys, LSP pickers, buffers, windows, quickfix, sessions |
+| `lua/config/nav.lua` | picker and explorer keys, LSP pickers, buffers, harpoon, search and replace (grug-far), todo comments, windows, quickfix, sessions |
 | `lua/config/code.lua` | LSP, completion, format, lint, treesitter, editing, tasks, tests, debug |
 | `lua/config/git.lua` | live review tab (codediff), hunks (gitsigns), lazygit, checkpoints, the "agent changed files" notice |
 | `lua/config/agent.lua` | the agent split (sidekick) and the keys that send context to it |
@@ -32,16 +32,16 @@ You don't need to memorize the keymaps. Press `<Space>` and wait: which-key show
 ## The agentic loop
 
 1. **Start the agent.** In a project, press `<Space>aa`. It opens the default agent in a split on the right, or shows and hides it if it is already running. The default is `vim.g.agent`, else `$NVIM_AGENT`, else the first installed of `grok` and `claude`. `<Space>as` picks any installed agent or running session. Inside tmux, the agent runs in its own tmux session: quit Neovim and it keeps working, and `<Space>aa` reattaches.
-2. **Move around.** `<C-h>` `<C-j>` `<C-k>` `<C-l>` move between the explorer, your code, and the agent, from normal mode and from inside the agent. `<C-.>` jumps into the agent and back.
-3. **Give it context.** `<Space>at` sends the cursor position or the selected lines as `@file#L3-7`. `<Space>af` sends the file, `<Space>ax` the file's diagnostics, `<Space>aQ` the quickfix list (test and build failures). `<Space>ap` opens a prompt library (explain, fix, write tests, review). Inside the agent, `<C-f>` picks a file to mention.
+2. **Move around.** `<C-h>` `<C-j>` `<C-k>` `<C-l>` move between the explorer, your code, and the agent, from normal mode and from inside the agent. `<C-.>` jumps into the agent and back. Between files: `<S-h>` `<S-l>` walk the buffer tabs, `<Space>bb` flips to the last file, `<Space>H` pins a file to harpoon and `<Space>1` to `<Space>9` jump to the pinned files.
+3. **Give it context.** `<Space>at` sends the cursor position or the selected lines. sidekick writes the location the way each agent reads it: `@file#L3-7` for Claude, `@file :L3-L7` for Grok and the others. `<Space>af` sends the file, `<Space>ax` the file's diagnostics, `<Space>aQ` the quickfix list (test and build failures). `<Space>ap` opens a prompt library (explain, fix, write tests, review). Inside the agent, `<C-f>` picks a file to mention.
 4. **Watch it work.** Open buffers reload when the agent writes them, and a notification lists the changed files: *Agent changed 3 files: `<Space>gd` to review*. New files appear in the explorer (`<Space>e`) by themselves. `<Space>fm` lists every changed and new file with its diff.
 5. **Review live.** `<Space>gd` opens the review tab. The left panel lists **Changes** (not reviewed) and **Staged Changes** (approved). The list and the open diff refresh while the agent keeps writing. Walk the hunks with `]c` and `[c`, across files.
-6. **Approve or reject per hunk.** Staging is approval. `<Space>gs` stages the hunk, `<Space>gr` discards it, `-` stages the whole file. The same `<Space>gs` and `<Space>gr` work in a normal buffer through gitsigns. `q` closes the review tab.
-7. **Send review comments back.** Select the lines, press `<Space>ar`, and type your comment. The agent gets `@file#L3-7 your comment`.
+6. **Approve or reject per hunk.** Staging is approval. `<Space>ghs` stages the hunk, `<Space>ghr` discards it, `<Space>ghu` unstages it, `-` stages the whole file. The same `<Space>ghs` and `<Space>ghr` work in a normal buffer through gitsigns (LazyVim's `<Space>gh` hunk keys). `q` closes the review tab.
+7. **Send review comments back.** Select the lines, press `<Space>ar`, and type your comment. The agent gets the location and your comment, such as `@file#L3-7 your comment` in Claude.
 8. **Test.** `<Space>tr` runs the nearest test, `<Space>tt` the file. `<Space>rr` runs a task from a template (npm, cargo, make, just, VS Code tasks), `<Space>rs` any shell command. Failures go to the quickfix list.
 9. **Commit.** `<Space>gD` shows what you staged. `<Space>gg` opens lazygit to commit, amend, rebase, or push.
 
-If you would rather not stage while you review, press `<Space>gc` after a review pass to save a checkpoint. Later, `<Space>gn` shows only what changed since that checkpoint, new files included. Checkpoints are refs under `refs/agent/`. They don't touch `HEAD`, the index, or the stash.
+If you would rather not stage while you review, press `<Space>gc` after a review pass to save a checkpoint. Later, `<Space>gn` shows only what changed since that checkpoint, new files included. Checkpoints are refs under `refs/worktree/agent/`, which git keeps private to each worktree, so every agent worktree has its own checkpoint. They don't touch `HEAD`, the index, or the stash.
 
 ### Agent permission modes
 
@@ -64,17 +64,23 @@ Leader is `<Space>`. which-key shows all of these, and `<Space>?` searches them.
 | `<Space><Space>` | find a file: open buffers, recent files, project files, ranked by use |
 | `<Space>/` | grep the project (live) |
 | `<Space>,` | buffers |
-| `<Space>e` | file explorer sidebar (`a` add, `r` rename, `d` delete, `m` move, `c` copy, `H` hidden, `I` ignored) |
-| `-` | reveal this file in the explorer |
+| `<Space>e` | file explorer sidebar at the project root (`a` add, `r` rename, `d` delete, `m` move, `c` copy, `H` hidden, `I` ignored) |
+| `<Space>E` | file explorer at this file's directory |
+| `-` | reveal this file in the explorer and move the cursor there |
+| `<Space>H`, `<Space>h` | add this file to harpoon, harpoon menu (reorder or delete with normal editing, `<CR>` opens) |
+| `<Space>1` ... `<Space>9` | jump to harpoon file 1 to 9 (one list per project and per worktree) |
 | `<Space>n` | notification history |
 | `<Space>'` | resume the last picker |
 | `<Space>?` | search keymaps |
 | `<Space>:` | command history |
 | `<C-s>` | save (normal and visual mode; insert mode keeps signature help) |
 | `<S-h>`, `<S-l>` | previous, next buffer tab |
+| ``<Space>` `` | switch to the other buffer (same as `<Space>bb`) |
 | `]]`, `[[` | next, previous reference of the word under the cursor |
 
 In a picker: type to filter, `<C-j>`/`<C-k>` or arrows move, `<CR>` opens, `<C-v>`/`<C-s>` open in a split, `<Tab>` marks, `<C-q>` sends to quickfix, `<A-p>` toggles the preview. `<Esc>` then `?` lists all picker keys.
+
+`nvim .` opens the explorer beside the dashboard, rooted at the project even from a subdirectory. `:q` in the last file closes the explorer too and quits.
 
 ### Windows
 
@@ -93,7 +99,7 @@ In a picker: type to filter, `<C-j>`/`<C-k>` or arrows move, `<CR>` opens, `<C-v
 | `aa` | show or hide the default agent (starts it for this project) |
 | `as` | pick any installed agent or running session |
 | `aq` | detach (the agent keeps running in tmux) |
-| `at` | send this position or selection as `@file#L` |
+| `at` | send this position or selection (`@file#L3-7` for Claude, `@file :L3-L7` for others) |
 | `ar` | review comment on the line or selection |
 | `av` | send the selected text |
 | `af`, `ab` | send the file, send all open buffers |
@@ -113,11 +119,14 @@ In the agent split: `<C-h>` goes back to the code, `<C-f>` picks a file to menti
 | `gH` | review tab: everything against `HEAD` |
 | `gm` | review tab: this branch against the default branch (PR view) |
 | `gc`, `gn` | save a checkpoint, review what changed since the checkpoint |
-| `gs`, `gr` | stage, discard the hunk (or the selected lines) |
-| `gu` | unstage the hunk (in the review tab) |
-| `gS`, `gR` | stage, reset the whole file |
-| `gp` | preview the hunk inline |
-| `gb`, `gB` | blame the line, blame the file |
+| `ghs`, `ghr` | stage, discard the hunk (or the selected lines) |
+| `ghu` | undo the last stage; in the review tab, unstage the hunk |
+| `ghS`, `ghR` | stage, reset the whole file |
+| `ghp` | preview the hunk inline |
+| `ghb`, `ghB` | blame the line, blame the file |
+| `ghd`, `ghD` | diff the file against the index, against the last commit |
+| `ghl` | list the unstaged hunks (picker) |
+| `gs`, `gS` | git status picker, git stash picker |
 | `gw` | toggle word diff |
 | `gf` | history of the file (or the selected lines) |
 | `gl` | repository log |
@@ -148,7 +157,7 @@ Inside the review tab, codediff adds its own keys: `]c` `[c` hunks (across files
 | `td` | debug the nearest test |
 | `ts`, `to`, `tO` | summary tree, output float, output panel |
 | `tw`, `tS` | watch the file, stop |
-| `]t`, `[t` | next failed test, previous failed test |
+| `]T`, `[T` | next failed test, previous failed test (`]t` `[t` are todo comments, as in LazyVim) |
 | `rr` | run a task from a template |
 | `rs` | run a shell command (failures go to quickfix) |
 | `rl`, `rt`, `ra` | rerun the last task, task list, task action |
@@ -165,26 +174,32 @@ Tests use neotest with the Go adapter. For other languages, run the test command
 
 | Key | Action |
 | --- | --- |
-| `ff`, `fg` | files, git-tracked files |
+| `ff`, `fF`, `fg` | files, files (same as `ff` here: the cwd is the project root), git-tracked files |
+| `fb` | buffers |
+| `fe`, `fE` | explorer at the project root, at this file's directory |
 | `fm` | changed and new files (git status, with the diff as preview) |
-| `fr`, `fR` | recent files in the cwd, everywhere |
+| `fr`, `fR` | recent files everywhere, in the cwd |
 | `fp`, `fc` | projects, config files |
 | `fn`, `fy` | new file, copy the relative path |
 | `sg`, `sw`, `sb`, `sB` | grep, grep the word or selection, lines in the buffer, grep open buffers |
+| `sr` | search and replace across files (grug-far; in visual mode, the selection) |
+| `st`, `sT` | todo comments, only TODO/FIX/FIXME |
 | `sd`, `sD` | diagnostics in the workspace, in the buffer |
 | `ss`, `sS` | symbols in the buffer, in the workspace |
-| `sh`, `sk`, `sc` | help, keymaps, commands |
-| `sH`, `sq`, `sm`, `sj`, `su`, `s"` | git hunks, quickfix, marks, jumps, undo history, registers |
-| `sn`, `sM`, `sR` | notifications, messages, resume |
-| `bd`, `bo` | delete the buffer, delete the others |
+| `sh`, `sk`, `sc`, `sC` | help, keymaps, command history, commands |
+| `sq`, `sl`, `sm`, `sj`, `su`, `s"` | quickfix, location list, marks, jumps, undo history, registers |
+| `s/`, `sa`, `sH`, `si`, `sM` | search history, autocmds, highlights, icons, man pages |
+| `sn`, `sR` | notifications, resume |
+| `bd`, `bD`, `bo` | delete the buffer (keep the window), delete the buffer and its window, delete the others |
 | `bp`, `bP` | pin the buffer, delete the unpinned ones |
 | `br`, `bl` | delete the buffers to the right, to the left |
-| `bb`, `ba` | pick a buffer tab by letter, alternate buffer |
+| `bb`, `ba`, `bj` | switch to the other buffer (`ba` is the same), pick a buffer tab by letter |
 | `[b` `]b`, `[B` `]B` | previous and next buffer, move the buffer tab left and right |
 | `xx` | diagnostics to quickfix |
 | `xq`, `xl` | toggle quickfix, toggle the location list |
 | `xd` | diagnostics for the line |
 | `]e`, `[e` | next error, previous error |
+| `]t`, `[t` | next, previous todo comment |
 
 ### `<Space>u` toggles, `<Space>q` session
 
@@ -195,6 +210,7 @@ Tests use neotest with the Go adapter. For other languages, run the test command
 | `uh`, `ug` | inlay hints, indent guides |
 | `uf`, `uF` | format on save (global, buffer) |
 | `uZ`, `uu` | zoom the window, undotree |
+| `uC` | colorscheme picker |
 | `qs`, `qS`, `qd` | restore the session for this directory and branch, pick a session, don't save on exit |
 | `qq` | quit all |
 

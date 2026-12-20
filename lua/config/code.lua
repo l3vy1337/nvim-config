@@ -20,7 +20,7 @@ vim.lsp.config('omnisharp', { cmd = { 'OmniSharp', '-z', '--hostPID', tostring(v
 
 -- Enable a server only when its binary exists: a missing tool means no server, not an error.
 for _, name in ipairs({ 'gopls', 'rust_analyzer', 'vtsls', 'clangd', 'omnisharp', 'lua_ls', 'dockerls',
-  'docker_compose_language_service', 'neocmake', 'prismals', 'jsonls', 'marksman', 'helm_ls' }) do
+  'docker_compose_language_service', 'neocmake', 'prismals', 'jsonls', 'marksman', 'helm_ls', 'basedpyright', 'ruff' }) do
   local cmd = (vim.lsp.config[name] or {}).cmd
   if type(cmd) == 'function' or (type(cmd) == 'table' and vim.fn.executable(cmd[1]) == 1) then vim.lsp.enable(name) end
 end
@@ -183,8 +183,9 @@ map('n', '<leader>to', function() neotest.output.open({ enter = true, auto_close
 map('n', '<leader>tO', function() neotest.output_panel.toggle() end, 'Test output panel')
 map('n', '<leader>tw', function() neotest.watch.toggle(vim.fn.expand('%')) end, 'Watch file tests')
 map('n', '<leader>tS', function() neotest.run.stop() end, 'Stop tests')
-map('n', ']t', function() neotest.jump.next({ status = 'failed' }) end, 'Next failed test')
-map('n', '[t', function() neotest.jump.prev({ status = 'failed' }) end, 'Prev failed test')
+-- ]t/[t are todo comments, as in LazyVim (lua/config/nav.lua)
+map('n', ']T', function() neotest.jump.next({ status = 'failed' }) end, 'Next failed test')
+map('n', '[T', function() neotest.jump.prev({ status = 'failed' }) end, 'Prev failed test')
 
 ---------------------------------------------------------------- Debug
 local dap = require('dap')

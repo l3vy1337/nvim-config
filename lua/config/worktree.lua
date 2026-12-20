@@ -90,8 +90,10 @@ function M.open(wt)
   else
     vim.cmd.tabnew()
     vim.cmd.tcd(vim.fn.fnameescape(wt.path))
+    Snacks.explorer({ cwd = wt.path })
   end
   vim.t.worktree = wt.branch or vim.fs.basename(wt.path)
+  vim.t.name = vim.t.worktree -- bufferline's tab label (right side)
 end
 
 function M.create(slug, base, prompt)

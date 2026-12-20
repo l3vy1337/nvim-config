@@ -13,7 +13,7 @@ require('snacks').setup({
     enabled = true,
     preset = {
       keys = {
-        key('f', '\u{f15b} ', 'Find file', function() Snacks.picker.smart() end),
+        key('f', '\u{f15b} ', 'Find file', function() Snacks.picker.smart({ filter = { cwd = true } }) end),
         key('r', '\u{f1da} ', 'Recent files (here)', function() Snacks.picker.recent({ filter = { cwd = true } }) end),
         key('g', '\u{f002} ', 'Grep', function() Snacks.picker.grep() end),
         key('a', '\u{f120} ', 'Agent (this project)', '<leader>aa'),
@@ -35,7 +35,15 @@ require('snacks').setup({
   indent = { enabled = true },
   input = { enabled = true },
   notifier = { enabled = true },
-  picker = { enabled = true, ui_select = true },
+  picker = {
+    enabled = true,
+    ui_select = true,
+    -- `nvim .` and v:oldfiles leave directories in the recent list: keep them out of recent and smart
+    sources = (function()
+      local no_dirs = { filter = function(item) return not (item.file and vim.fn.isdirectory(item.file) == 1) end }
+      return { recent = { filter = no_dirs }, smart = { filter = no_dirs } }
+    end)(),
+  },
   scope = { enabled = true },
   statuscolumn = { enabled = true },
   words = { enabled = true },
@@ -88,12 +96,24 @@ require('bufferline').setup({
       return vim.trim((diag.error and '\u{f057} ' .. diag.error .. ' ' or '') .. (diag.warning and '\u{f071} ' .. diag.warning or ''))
     end,
     always_show_bufferline = false,
-    -- with several tabs (one per worktree task), each tab lists only the files under its own cwd
+    -- no quickfix, terminal or directory tabs. With several tabs (one per worktree task), each tab
+    -- lists only the files under its own cwd, plus the file you are in.
     custom_filter = function(buf)
-      return #vim.api.nvim_list_tabpages() == 1 or vim.startswith(vim.api.nvim_buf_get_name(buf), vim.fn.getcwd() .. '/')
+      local name = vim.api.nvim_buf_get_name(buf)
+      if vim.bo[buf].buftype ~= '' or vim.fn.isdirectory(name) == 1 then return false end
+      if #vim.api.nvim_list_tabpages() == 1 or buf == vim.api.nvim_get_current_buf() then return true end
+      return vim.startswith(name, vim.fn.getcwd() .. '/')
     end,
-    offsets = { { filetype = 'snacks_layout_box', text = 'Explorer', highlight = 'Directory', separator = true } },
+    offsets = { { filetype = 'snacks_layout_box', separator = true } },
   },
+  highlights = (function() -- the active buffer marker and the active tab, visible on rose-pine moon
+    local p = require('rose-pine.palette')
+    return {
+      indicator_selected = { fg = p.iris },
+      tab_selected = { fg = p.text, bg = p.overlay, bold = true },
+      tab = { fg = p.muted },
+    }
+  end)(),
 })
 
 ---------------------------------------------------------------- which-key + toggles
@@ -106,6 +126,7 @@ wk.add({
   { '<leader>d', group = 'debug' },
   { '<leader>f', group = 'find/files' },
   { '<leader>g', group = 'git/review' },
+  { '<leader>gh', group = 'hunks' },
   { '<leader>q', group = 'session/quit' },
   { '<leader>r', group = 'run/tasks' },
   { '<leader>s', group = 'search' },

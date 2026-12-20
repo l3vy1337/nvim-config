@@ -7,7 +7,7 @@ require('codediff').setup({
   explorer = { auto_refresh = true, line_stats = { enabled = true, count_untracked = true }, focus_on_select = false },
   keymaps = { view = {
     toggle_explorer = '<leader>gE', focus_explorer = '<leader>ge', -- defaults shadow <leader>b / <leader>e
-    stage_hunk = '<leader>gs', unstage_hunk = '<leader>gu', discard_hunk = '<leader>gr', -- same keys as gitsigns
+    stage_hunk = '<leader>ghs', unstage_hunk = '<leader>ghu', discard_hunk = '<leader>ghr', -- same keys as gitsigns
   } },
 })
 
@@ -24,15 +24,19 @@ require('gitsigns').setup({
       if vim.wo.diff then return vim.cmd.normal({ '[c', bang = true }) end
       gs.nav_hunk('prev')
     end, 'Prev hunk')
-    m('n', '<leader>gs', gs.stage_hunk, 'Stage/unstage hunk (approve)')
-    m('x', '<leader>gs', function() gs.stage_hunk(range()) end, 'Stage selected lines')
-    m('n', '<leader>gr', gs.reset_hunk, 'Reset hunk (reject)')
-    m('x', '<leader>gr', function() gs.reset_hunk(range()) end, 'Reset selected lines')
-    m('n', '<leader>gS', gs.stage_buffer, 'Stage file')
-    m('n', '<leader>gR', gs.reset_buffer, 'Reset file')
-    m('n', '<leader>gp', gs.preview_hunk_inline, 'Preview hunk inline')
-    m('n', '<leader>gb', function() gs.blame_line({ full = true }) end, 'Blame line')
-    m('n', '<leader>gB', gs.blame, 'Blame file (panel)')
+    -- <leader>gh: LazyVim's hunk keys
+    m('n', '<leader>ghs', gs.stage_hunk, 'Stage/unstage hunk (approve)')
+    m('x', '<leader>ghs', function() gs.stage_hunk(range()) end, 'Stage selected lines')
+    m('n', '<leader>ghr', gs.reset_hunk, 'Reset hunk (reject)')
+    m('x', '<leader>ghr', function() gs.reset_hunk(range()) end, 'Reset selected lines')
+    m('n', '<leader>ghu', gs.undo_stage_hunk, 'Undo last stage')
+    m('n', '<leader>ghS', gs.stage_buffer, 'Stage file')
+    m('n', '<leader>ghR', gs.reset_buffer, 'Reset file')
+    m('n', '<leader>ghp', gs.preview_hunk_inline, 'Preview hunk inline')
+    m('n', '<leader>ghb', function() gs.blame_line({ full = true }) end, 'Blame line')
+    m('n', '<leader>ghB', gs.blame, 'Blame file (panel)')
+    m('n', '<leader>ghd', gs.diffthis, 'Diff this file against the index')
+    m('n', '<leader>ghD', function() gs.diffthis('~') end, 'Diff this file against the last commit')
     m('n', '<leader>gw', gs.toggle_word_diff, 'Toggle word diff')
     m({ 'o', 'x' }, 'ih', gs.select_hunk, 'Inner hunk')
   end,
@@ -59,7 +63,8 @@ vim.api.nvim_create_autocmd('FileChangedShellPost', {
 })
 
 -- Checkpoint: snapshot the worktree (tracked + untracked) into a ref without touching HEAD, the index or stash.
-local CKPT = 'refs/agent/checkpoint'
+-- refs/worktree/* is private to each git worktree, so every agent worktree keeps its own checkpoint.
+local CKPT, NOW = 'refs/worktree/agent/checkpoint', 'refs/worktree/agent/now'
 local function snapshot(ref)
   local root = git({ 'rev-parse', '--show-toplevel' })
   local env = { GIT_INDEX_FILE = git({ 'rev-parse', '--absolute-git-dir' }) .. '/agent-snapshot.index' }
@@ -81,6 +86,9 @@ end
 map('n', '<leader>gd', '<cmd>CodeDiff<cr>', 'Review changes (unstaged + staged)')
 map('n', '<leader>gD', '<cmd>CodeDiff --staged<cr>', 'Review staged (approved)')
 map('n', '<leader>gH', '<cmd>CodeDiff HEAD<cr>', 'Review all vs HEAD')
+map('n', '<leader>gs', function() Snacks.picker.git_status() end, 'Git status (picker)')
+map('n', '<leader>gS', function() Snacks.picker.git_stash() end, 'Git stash (picker)')
+map('n', '<leader>ghl', function() Snacks.picker.git_diff() end, 'List unstaged hunks (picker)')
 map('n', '<leader>gm', function() vim.cmd('CodeDiff ' .. default_branch() .. '...') end, 'Review branch vs main (PR view)')
 map('n', '<leader>gc', function()
   vim.notify('Checkpoint ' .. snapshot(CKPT):sub(1, 8) .. ' saved')
@@ -90,8 +98,8 @@ map('n', '<leader>gn', function()
     return vim.notify('No checkpoint yet (<leader>gc)', vim.log.levels.WARN)
   end
   -- commit vs commit: `git diff <rev>` against the worktree would miss new untracked files
-  snapshot('refs/agent/now')
-  vim.cmd('CodeDiff ' .. CKPT .. ' refs/agent/now')
+  snapshot(NOW)
+  vim.cmd('CodeDiff ' .. CKPT .. ' ' .. NOW)
 end, 'Review new since checkpoint')
 map('n', '<leader>gf', '<cmd>CodeDiff history %<cr>', 'File history')
 map('x', '<leader>gf', ':CodeDiff history<cr>', 'History of selected lines')
