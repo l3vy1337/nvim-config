@@ -246,7 +246,6 @@ require('mini.surround').setup({ -- gs prefix: s, S and c stay native
     suffix_next = '',
   }, -- no gsdn/gsdl variants: keeps gsd instant
 })
-require('mini.pairs').setup({ modes = { insert = true, command = false, terminal = false } })
 
 ---------------------------------------------------------------- Run / tasks
 local overseer = require('overseer')
