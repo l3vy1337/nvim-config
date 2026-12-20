@@ -1,6 +1,8 @@
 -- Finding things (snacks picker + explorer), buffers, windows, quickfix, sessions.
 local map = function(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { desc = desc }) end
-local P = function(name, opts) return function() Snacks.picker[name](opts) end end
+local P = function(name, opts)
+  return function() Snacks.picker[name](opts) end
+end
 
 -- cd to the project root on the first file inside a project, so tasks, tests and the agent CLI share
 -- one cwd. `nvim <subdir>` opened the explorer on <subdir> first: move it to the same root.
@@ -12,7 +14,10 @@ vim.api.nvim_create_autocmd('BufEnter', {
     vim.fn.chdir(root)
     vim.schedule(function()
       local e = Snacks.picker.get({ source = 'explorer' })[1]
-      if e and e:cwd() ~= root then e:set_cwd(root); e:find() end
+      if e and e:cwd() ~= root then
+        e:set_cwd(root)
+        e:find()
+      end
     end)
     return true -- later files never move the cwd
   end,
@@ -30,8 +35,12 @@ vim.api.nvim_create_autocmd('QuitPre', {
         box[#box + 1] = w
       end
     end
-    for _, p in ipairs(Snacks.picker.get({ source = 'explorer' })) do p:close() end
-    for _, w in ipairs(box) do pcall(vim.api.nvim_win_close, w, true) end -- picker:close() is scheduled; :q needs them gone now
+    for _, p in ipairs(Snacks.picker.get({ source = 'explorer' })) do
+      p:close()
+    end
+    for _, w in ipairs(box) do
+      pcall(vim.api.nvim_win_close, w, true)
+    end -- picker:close() is scheduled; :q needs them gone now
   end,
 })
 
@@ -96,8 +105,11 @@ map('n', '<leader>st', P('todo_comments'), 'Todo comments')
 map('n', '<leader>sT', P('todo_comments', { keywords = { 'TODO', 'FIX', 'FIXME' } }), 'Todo/Fix/Fixme')
 map({ 'n', 'x' }, '<leader>sr', function()
   local ext = vim.bo.buftype == '' and vim.fn.expand('%:e')
-  require('grug-far').open({ transient = true, headerMaxWidth = 80,
-    prefills = { filesFilter = ext and ext ~= '' and '*.' .. ext or nil } })
+  require('grug-far').open({
+    transient = true,
+    headerMaxWidth = 80,
+    prefills = { filesFilter = ext and ext ~= '' and '*.' .. ext or nil },
+  })
 end, 'Search and replace (grug-far)')
 
 -- todo-comments: highlights TODO/FIX/HACK/... and feeds the <leader>st picker
@@ -120,7 +132,9 @@ end
 -- LSP lists in the picker (preview, jumps straight there when there is one result).
 -- `gr` is references, as in LazyVim; rename/action live on <leader>cr/<leader>ca.
 for _, lhs in ipairs({ 'grn', 'gra', 'grr', 'gri', 'grt', 'grx' }) do
-  for _, mode in ipairs({ 'n', 'x' }) do pcall(vim.keymap.del, mode, lhs) end
+  for _, mode in ipairs({ 'n', 'x' }) do
+    pcall(vim.keymap.del, mode, lhs)
+  end
 end
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(ev)
@@ -164,14 +178,25 @@ map('n', '<C-Left>', '<cmd>vertical resize -2<cr>', 'Narrower window')
 map('n', '<C-Right>', '<cmd>vertical resize +2<cr>', 'Wider window')
 map('n', '<leader>-', '<C-w>s', 'Split below')
 map('n', '<leader>|', '<C-w>v', 'Split right')
-map('n', '<leader>w', function() require('which-key').show({ keys = '<c-w>', loop = true }) end, 'Window mode (repeat keys, <Esc> exits)')
+map(
+  'n',
+  '<leader>w',
+  function() require('which-key').show({ keys = '<c-w>', loop = true }) end,
+  'Window mode (repeat keys, <Esc> exits)'
+)
 
-map('n', '<leader>xq', function()
-  vim.cmd(vim.fn.getqflist({ winid = 0 }).winid ~= 0 and 'cclose' or 'copen')
-end, 'Toggle quickfix')
-map('n', '<leader>xl', function()
-  vim.cmd(vim.fn.getloclist(0, { winid = 0 }).winid ~= 0 and 'lclose' or 'silent! lopen')
-end, 'Toggle location list')
+map(
+  'n',
+  '<leader>xq',
+  function() vim.cmd(vim.fn.getqflist({ winid = 0 }).winid ~= 0 and 'cclose' or 'copen') end,
+  'Toggle quickfix'
+)
+map(
+  'n',
+  '<leader>xl',
+  function() vim.cmd(vim.fn.getloclist(0, { winid = 0 }).winid ~= 0 and 'lclose' or 'silent! lopen') end,
+  'Toggle location list'
+)
 map('n', '<leader>xx', function() vim.diagnostic.setqflist({ open = true }) end, 'Diagnostics -> quickfix')
 map('n', '<leader>xd', vim.diagnostic.open_float, 'Line diagnostics')
 map('n', ']e', function() vim.diagnostic.jump({ count = 1, severity = 'ERROR', float = true }) end, 'Next error')
@@ -181,8 +206,11 @@ map('n', '[[', function() Snacks.words.jump(-vim.v.count1) end, 'Prev reference'
 
 -- sessions: one per directory and git branch (agent worktrees each get their own)
 require('persistence').setup({ branch = true })
-vim.api.nvim_create_autocmd('User', { pattern = 'PersistenceSavePre', command = 'silent! tabfirst | silent! %argdelete',
-  desc = 'Save the editing tab, not a review/diff tab; drop `nvim .` from the arglist' })
+vim.api.nvim_create_autocmd('User', {
+  pattern = 'PersistenceSavePre',
+  command = 'silent! tabfirst | silent! %argdelete',
+  desc = 'Save the editing tab, not a review/diff tab; drop `nvim .` from the arglist',
+})
 map('n', '<leader>qs', function() require('persistence').load() end, 'Restore session (cwd)')
 map('n', '<leader>qS', function() require('persistence').select() end, 'Select session')
 map('n', '<leader>qd', function() require('persistence').stop() end, "Don't save session on exit")

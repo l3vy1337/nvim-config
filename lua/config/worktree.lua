@@ -24,9 +24,12 @@ function M.list()
     if k == 'worktree' then
       wt = { path = realpath(v), main = #wts == 0, dirty = 0 }
       wts[#wts + 1] = wt
-    elseif k == 'HEAD' then wt.head = v
-    elseif k == 'branch' then wt.branch = v:gsub('^refs/heads/', '')
-    elseif k == 'bare' or k == 'prunable' then wt.skip = true
+    elseif k == 'HEAD' then
+      wt.head = v
+    elseif k == 'branch' then
+      wt.branch = v:gsub('^refs/heads/', '')
+    elseif k == 'bare' or k == 'prunable' then
+      wt.skip = true
     end
   end
   wts = vim.tbl_filter(function(w) return not w.skip end, wts)
@@ -46,9 +49,10 @@ end
 
 -- Agent sessions (running or attached) whose cwd is inside path.
 local function agents(path)
-  return vim.tbl_filter(function(st)
-    return st.session ~= nil and inside(st.session.cwd, path)
-  end, require('sidekick.cli.state').get())
+  return vim.tbl_filter(
+    function(st) return st.session ~= nil and inside(st.session.cwd, path) end,
+    require('sidekick.cli.state').get()
+  )
 end
 
 local function start_agent(prompt)
@@ -65,14 +69,18 @@ local function start_agent(prompt)
   -- sidekick pastes queued text once the agent is ready; a pasted CR is not Enter, so press Enter after
   term:send(prompt)
   local timer = assert(vim.uv.new_timer())
-  timer:start(300, 100, vim.schedule_wrap(function()
-    if term:is_running() and #term.send_queue > 0 then return end
-    timer:stop()
-    timer:close()
-    vim.defer_fn(function()
-      if term:is_running() then vim.api.nvim_chan_send(term.job, '\r') end
-    end, 300)
-  end))
+  timer:start(
+    300,
+    100,
+    vim.schedule_wrap(function()
+      if term:is_running() and #term.send_queue > 0 then return end
+      timer:stop()
+      timer:close()
+      vim.defer_fn(function()
+        if term:is_running() then vim.api.nvim_chan_send(term.job, '\r') end
+      end, 300)
+    end)
+  )
 end
 
 local function tabs_in(path, exact)
@@ -126,9 +134,10 @@ function M.new()
     if not slug or slug == '' then return end
     vim.ui.input({ prompt = 'Base branch: ', default = git(cwd, { 'branch', '--show-current' }) }, function(base)
       if not base or base == '' then return end
-      vim.ui.input({ prompt = 'First prompt for the agent (optional): ' }, function(prompt)
-        M.create(slug, base, prompt)
-      end)
+      vim.ui.input(
+        { prompt = 'First prompt for the agent (optional): ' },
+        function(prompt) M.create(slug, base, prompt) end
+      )
     end)
   end)
 end
@@ -139,7 +148,9 @@ function M.review(wt)
   M.open(wt)
   local repo = '--repo ' .. vim.fn.fnameescape(wt.path)
   if wt.base then return vim.cmd(('CodeDiff %s %s...'):format(repo, wt.base)) end
-  if not wt.main then notify('No base recorded for ' .. (wt.branch or wt.path) .. ': showing uncommitted changes', WARN) end
+  if not wt.main then
+    notify('No base recorded for ' .. (wt.branch or wt.path) .. ': showing uncommitted changes', WARN)
+  end
   vim.cmd('CodeDiff ' .. repo)
 end
 
@@ -163,7 +174,8 @@ local function remove(wt, force, delete_branch)
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
     if inside(vim.api.nvim_buf_get_name(b), wt.path) then pcall(vim.api.nvim_buf_delete, b, {}) end
   end
-  local _, ok, err = git(main.path, force and { 'worktree', 'remove', '--force', wt.path } or { 'worktree', 'remove', wt.path })
+  local _, ok, err =
+    git(main.path, force and { 'worktree', 'remove', '--force', wt.path } or { 'worktree', 'remove', wt.path })
   if not ok then return notify('git worktree remove failed:\n' .. err) end
   notify('Removed worktree ' .. wt.path, INFO)
   if not delete_branch then return end
@@ -182,15 +194,24 @@ function M.delete(wt)
   if wt.main then return notify('Refusing to remove the main worktree') end
   local function branch_step(force)
     if not wt.branch then return remove(wt, force, false) end
-    ask('Also delete branch ' .. wt.branch .. '?', 'Delete branch (only if merged)', function(yes)
-      remove(wt, force, yes)
-    end)
+    ask(
+      'Also delete branch ' .. wt.branch .. '?',
+      'Delete branch (only if merged)',
+      function(yes) remove(wt, force, yes) end
+    )
   end
   if wt.dirty == 0 then return branch_step(false) end
-  ask(('%s has %d uncommitted change(s). Remove anyway?'):format(wt.path, wt.dirty), 'Force remove (discard changes)',
+  ask(
+    ('%s has %d uncommitted change(s). Remove anyway?'):format(wt.path, wt.dirty),
+    'Force remove (discard changes)',
     function(yes)
-      if yes then branch_step(true) else notify('Kept ' .. wt.path, INFO) end
-    end)
+      if yes then
+        branch_step(true)
+      else
+        notify('Kept ' .. wt.path, INFO)
+      end
+    end
+  )
 end
 
 function M.merge(wt)
@@ -205,7 +226,10 @@ function M.merge(wt)
   ask(('Merge %s into %s in %s?%s'):format(wt.branch, wt.base, target.path, note), how, function(yes)
     if not yes then return end
     local _, ok, err = git(target.path, { 'merge', ff and '--ff-only' or '--no-ff', '--no-edit', wt.branch })
-    notify(ok and ('Merged %s into %s'):format(wt.branch, wt.base) or ('git merge failed:\n' .. err), ok and INFO or ERROR)
+    notify(
+      ok and ('Merged %s into %s'):format(wt.branch, wt.base) or ('git merge failed:\n' .. err),
+      ok and INFO or ERROR
+    )
   end)
 end
 
@@ -214,12 +238,16 @@ function M.items()
   return vim.tbl_map(function(wt)
     local behind, ahead
     if wt.base then
-      behind, ahead = git(wt.path, { 'rev-list', '--left-right', '--count', wt.base .. '...HEAD' }):match('(%d+)%s+(%d+)')
+      behind, ahead =
+        git(wt.path, { 'rev-list', '--left-right', '--count', wt.base .. '...HEAD' }):match('(%d+)%s+(%d+)')
     end
     local log = git(wt.path, wt.base and { 'log', '--oneline', wt.base .. '..HEAD' } or { 'log', '--oneline', '-10' })
     return {
-      wt = wt, text = (wt.branch or '') .. ' ' .. wt.path,
-      ahead = tonumber(ahead), behind = tonumber(behind), agents = #agents(wt.path),
+      wt = wt,
+      text = (wt.branch or '') .. ' ' .. wt.path,
+      ahead = tonumber(ahead),
+      behind = tonumber(behind),
+      agents = #agents(wt.path),
       preview = { text = wt.path .. '\n\n' .. log .. '\n\n' .. git(wt.path, { 'status', '--short' }) },
     }
   end, M.list() or {})
@@ -228,7 +256,12 @@ end
 function M.pick()
   local items = M.items()
   if #items == 0 then return end
-  local act = function(fn) return function(picker, item) picker:close(); if item then fn(item.wt) end end end
+  local act = function(fn)
+    return function(picker, item)
+      picker:close()
+      if item then fn(item.wt) end
+    end
+  end
   Snacks.picker({
     title = 'Worktrees  <CR> open  <C-e> review  <C-x> remove  <C-y> merge',
     items = items,
@@ -239,17 +272,24 @@ function M.pick()
         { ('%-32s'):format(wt.branch or '(detached)'), wt.main and 'SnacksPickerDirectory' or 'SnacksPickerLabel' },
         { ('%-14s'):format(wt.base and ('from ' .. wt.base) or (wt.main and 'main worktree' or '')), 'Comment' },
         { ('%-10s'):format(item.ahead and ('↑%d ↓%d'):format(item.ahead, item.behind) or ''), 'Number' },
-        { ('%-12s'):format(wt.dirty > 0 and (wt.dirty .. ' changed') or 'clean'), wt.dirty > 0 and 'DiagnosticWarn' or 'Comment' },
+        {
+          ('%-12s'):format(wt.dirty > 0 and (wt.dirty .. ' changed') or 'clean'),
+          wt.dirty > 0 and 'DiagnosticWarn' or 'Comment',
+        },
         { item.agents > 0 and 'agent running' or '', 'DiagnosticOk' },
       }
     end,
     confirm = act(M.open),
     actions = { wt_review = act(M.review), wt_delete = act(M.delete), wt_merge = act(M.merge) },
-    win = { input = { keys = {
-      ['<c-e>'] = { 'wt_review', mode = { 'n', 'i' } },
-      ['<c-x>'] = { 'wt_delete', mode = { 'n', 'i' } },
-      ['<c-y>'] = { 'wt_merge', mode = { 'n', 'i' } },
-    } } },
+    win = {
+      input = {
+        keys = {
+          ['<c-e>'] = { 'wt_review', mode = { 'n', 'i' } },
+          ['<c-x>'] = { 'wt_delete', mode = { 'n', 'i' } },
+          ['<c-y>'] = { 'wt_merge', mode = { 'n', 'i' } },
+        },
+      },
+    },
   })
 end
 

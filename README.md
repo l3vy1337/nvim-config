@@ -6,14 +6,14 @@ You don't need to memorize the keymaps. Press `<Space>` and wait: which-key show
 
 ## Layout
 
-| File | Owns |
-| --- | --- |
-| `init.lua` | options, and the one `vim.pack.add()` that lists every plugin |
-| `lua/config/ui.lua` | colorscheme, snacks (picker, explorer, notifier, dashboard, indent, words), lualine, bufferline, which-key, `<Space>u` toggles |
-| `lua/config/nav.lua` | picker and explorer keys, LSP pickers, buffers, harpoon, search and replace (grug-far), todo comments, windows, quickfix, sessions |
-| `lua/config/code.lua` | LSP, completion, format, lint, treesitter, editing, tasks, tests, debug |
-| `lua/config/git.lua` | live review tab (codediff), hunks (gitsigns), lazygit, checkpoints, the "agent changed files" notice |
-| `lua/config/agent.lua` | the agent split (sidekick) and the keys that send context to it |
+| File                   | Owns                                                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `init.lua`             | options, and the one `vim.pack.add()` that lists every plugin                                                                      |
+| `lua/config/ui.lua`    | colorscheme, snacks (picker, explorer, notifier, dashboard, indent, words), lualine, bufferline, which-key, `<Space>u` toggles     |
+| `lua/config/nav.lua`   | picker and explorer keys, LSP pickers, buffers, harpoon, search and replace (grug-far), todo comments, windows, quickfix, sessions |
+| `lua/config/code.lua`  | LSP, completion, format, lint, treesitter, editing, tasks, tests, debug                                                            |
+| `lua/config/git.lua`   | live review tab (codediff), hunks (gitsigns), lazygit, checkpoints, the "agent changed files" notice                               |
+| `lua/config/agent.lua` | the agent split (sidekick) and the keys that send context to it                                                                    |
 
 ## Why it is built this way
 
@@ -34,7 +34,7 @@ You don't need to memorize the keymaps. Press `<Space>` and wait: which-key show
 1. **Start the agent.** In a project, press `<Space>aa`. It opens the default agent in a split on the right, or shows and hides it if it is already running. The default is `vim.g.agent`, else `$NVIM_AGENT`, else the first installed of `grok` and `claude`. `<Space>as` picks any installed agent or running session. Inside tmux, the agent runs in its own tmux session: quit Neovim and it keeps working, and `<Space>aa` reattaches.
 2. **Move around.** `<C-h>` `<C-j>` `<C-k>` `<C-l>` move between the explorer, your code, and the agent, from normal mode and from inside the agent. `<C-.>` jumps into the agent and back. Between files: `<S-h>` `<S-l>` walk the buffer tabs, `<Space>bb` flips to the last file, `<Space>H` pins a file to harpoon and `<Space>1` to `<Space>9` jump to the pinned files.
 3. **Give it context.** `<Space>at` sends the cursor position or the selected lines. sidekick writes the location the way each agent reads it: `@file#L3-7` for Claude, `@file :L3-L7` for Grok and the others. `<Space>af` sends the file, `<Space>ax` the file's diagnostics, `<Space>aQ` the quickfix list (test and build failures). `<Space>ap` opens a prompt library (explain, fix, write tests, review). Inside the agent, `<C-f>` picks a file to mention.
-4. **Watch it work.** Open buffers reload when the agent writes them, and a notification lists the changed files: *Agent changed 3 files: `<Space>gd` to review*. New files appear in the explorer (`<Space>e`) by themselves. `<Space>fm` lists every changed and new file with its diff.
+4. **Watch it work.** Open buffers reload when the agent writes them, and a notification lists the changed files: _Agent changed 3 files: `<Space>gd` to review_. New files appear in the explorer (`<Space>e`) by themselves. `<Space>fm` lists every changed and new file with its diff.
 5. **Review live.** `<Space>gd` opens the review tab. The left panel lists **Changes** (not reviewed) and **Staged Changes** (approved). The list and the open diff refresh while the agent keeps writing. Walk the hunks with `]c` and `[c`, across files.
 6. **Approve or reject per hunk.** Staging is approval. `<Space>ghs` stages the hunk, `<Space>ghr` discards it, `<Space>ghu` unstages it, `-` stages the whole file. The same `<Space>ghs` and `<Space>ghr` work in a normal buffer through gitsigns (LazyVim's `<Space>gh` hunk keys). `q` closes the review tab.
 7. **Send review comments back.** Select the lines, press `<Space>ar`, and type your comment. The agent gets the location and your comment, such as `@file#L3-7 your comment` in Claude.
@@ -59,24 +59,24 @@ Leader is `<Space>`. which-key shows all of these, and `<Space>?` searches them.
 
 ### Top level
 
-| Key | Action |
-| --- | --- |
-| `<Space><Space>` | find a file: open buffers, recent files, project files, ranked by use |
-| `<Space>/` | grep the project (live) |
-| `<Space>,` | buffers |
-| `<Space>e` | file explorer sidebar at the project root (`a` add, `r` rename, `d` delete, `m` move, `c` copy, `H` hidden, `I` ignored) |
-| `<Space>E` | file explorer at this file's directory |
-| `-` | reveal this file in the explorer and move the cursor there |
-| `<Space>H`, `<Space>h` | add this file to harpoon, harpoon menu (reorder or delete with normal editing, `<CR>` opens) |
-| `<Space>1` ... `<Space>9` | jump to harpoon file 1 to 9 (one list per project and per worktree) |
-| `<Space>n` | notification history |
-| `<Space>'` | resume the last picker |
-| `<Space>?` | search keymaps |
-| `<Space>:` | command history |
-| `<C-s>` | save (normal and visual mode; insert mode keeps signature help) |
-| `<S-h>`, `<S-l>` | previous, next buffer tab |
-| ``<Space>` `` | switch to the other buffer (same as `<Space>bb`) |
-| `]]`, `[[` | next, previous reference of the word under the cursor |
+| Key                       | Action                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `<Space><Space>`          | find a file: open buffers, recent files, project files, ranked by use                                                    |
+| `<Space>/`                | grep the project (live)                                                                                                  |
+| `<Space>,`                | buffers                                                                                                                  |
+| `<Space>e`                | file explorer sidebar at the project root (`a` add, `r` rename, `d` delete, `m` move, `c` copy, `H` hidden, `I` ignored) |
+| `<Space>E`                | file explorer at this file's directory                                                                                   |
+| `-`                       | reveal this file in the explorer and move the cursor there                                                               |
+| `<Space>H`, `<Space>h`    | add this file to harpoon, harpoon menu (reorder or delete with normal editing, `<CR>` opens)                             |
+| `<Space>1` ... `<Space>9` | jump to harpoon file 1 to 9 (one list per project and per worktree)                                                      |
+| `<Space>n`                | notification history                                                                                                     |
+| `<Space>'`                | resume the last picker                                                                                                   |
+| `<Space>?`                | search keymaps                                                                                                           |
+| `<Space>:`                | command history                                                                                                          |
+| `<C-s>`                   | save (normal and visual mode; insert mode keeps signature help)                                                          |
+| `<S-h>`, `<S-l>`          | previous, next buffer tab                                                                                                |
+| ``<Space>` ``             | switch to the other buffer (same as `<Space>bb`)                                                                         |
+| `]]`, `[[`                | next, previous reference of the word under the cursor                                                                    |
 
 In a picker: type to filter, `<C-j>`/`<C-k>` or arrows move, `<CR>` opens, `<C-v>`/`<C-s>` open in a split, `<Tab>` marks, `<C-q>` sends to quickfix, `<A-p>` toggles the preview. `<Esc>` then `?` lists all picker keys.
 
@@ -84,150 +84,150 @@ In a picker: type to filter, `<C-j>`/`<C-k>` or arrows move, `<CR>` opens, `<C-v
 
 ### Windows
 
-| Key | Action |
-| --- | --- |
-| `<C-h>` `<C-j>` `<C-k>` `<C-l>` | move between windows (also from inside the agent) |
-| `<C-Up>` `<C-Down>` `<C-Left>` `<C-Right>` | resize the window by 2 |
-| `<Space>-`, `<Space>\|` | split below, split right |
-| `<Space>w` | window mode: every `<C-w>` key with a description, and keys repeat (`>` `>` `>`, `+` `+`) until `<Esc>` |
-| `<C-w>m`, `<Space>uZ` | zoom the window (toggle). In window mode, `m`. |
+| Key                                        | Action                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `<C-h>` `<C-j>` `<C-k>` `<C-l>`            | move between windows (also from inside the agent)                                                       |
+| `<C-Up>` `<C-Down>` `<C-Left>` `<C-Right>` | resize the window by 2                                                                                  |
+| `<Space>-`, `<Space>\|`                    | split below, split right                                                                                |
+| `<Space>w`                                 | window mode: every `<C-w>` key with a description, and keys repeat (`>` `>` `>`, `+` `+`) until `<Esc>` |
+| `<C-w>m`, `<Space>uZ`                      | zoom the window (toggle). In window mode, `m`.                                                          |
 
 ### `<Space>a` agent
 
-| Key | Action |
-| --- | --- |
-| `aa` | show or hide the default agent (starts it for this project) |
-| `as` | pick any installed agent or running session |
-| `aq` | detach (the agent keeps running in tmux) |
-| `at` | send this position or selection (`@file#L3-7` for Claude, `@file :L3-L7` for others) |
-| `ar` | review comment on the line or selection |
-| `av` | send the selected text |
-| `af`, `ab` | send the file, send all open buffers |
-| `ax`, `aX` | send diagnostics for the file, for all files |
-| `aQ` | send the quickfix list (test and build failures) |
-| `ap` | prompt library |
-| `<C-.>` | focus or unfocus the agent |
+| Key        | Action                                                                               |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `aa`       | show or hide the default agent (starts it for this project)                          |
+| `as`       | pick any installed agent or running session                                          |
+| `aq`       | detach (the agent keeps running in tmux)                                             |
+| `at`       | send this position or selection (`@file#L3-7` for Claude, `@file :L3-L7` for others) |
+| `ar`       | review comment on the line or selection                                              |
+| `av`       | send the selected text                                                               |
+| `af`, `ab` | send the file, send all open buffers                                                 |
+| `ax`, `aX` | send diagnostics for the file, for all files                                         |
+| `aQ`       | send the quickfix list (test and build failures)                                     |
+| `ap`       | prompt library                                                                       |
+| `<C-.>`    | focus or unfocus the agent                                                           |
 
 In the agent split: `<C-h>` goes back to the code, `<C-f>` picks a file to mention, `<C-q>` enters normal mode, and `q` (normal mode) hides the split.
 
 ### `<Space>g` git and review
 
-| Key | Action |
-| --- | --- |
-| `gd` | live review tab: all changes |
-| `gD` | review tab: staged (approved) changes |
-| `gH` | review tab: everything against `HEAD` |
-| `gm` | review tab: this branch against the default branch (PR view) |
-| `gc`, `gn` | save a checkpoint, review what changed since the checkpoint |
-| `ghs`, `ghr` | stage, discard the hunk (or the selected lines) |
-| `ghu` | undo the last stage; in the review tab, unstage the hunk |
-| `ghS`, `ghR` | stage, reset the whole file |
-| `ghp` | preview the hunk inline |
-| `ghb`, `ghB` | blame the line, blame the file |
-| `ghd`, `ghD` | diff the file against the index, against the last commit |
-| `ghl` | list the unstaged hunks (picker) |
-| `gs`, `gS` | git status picker, git stash picker |
-| `gw` | toggle word diff |
-| `gf` | history of the file (or the selected lines) |
-| `gl` | repository log |
-| `gg`, `gL` | lazygit, lazygit log for the file |
-| `]h`, `[h` | next hunk, previous hunk |
-| `ih` | hunk text object |
+| Key          | Action                                                       |
+| ------------ | ------------------------------------------------------------ |
+| `gd`         | live review tab: all changes                                 |
+| `gD`         | review tab: staged (approved) changes                        |
+| `gH`         | review tab: everything against `HEAD`                        |
+| `gm`         | review tab: this branch against the default branch (PR view) |
+| `gc`, `gn`   | save a checkpoint, review what changed since the checkpoint  |
+| `ghs`, `ghr` | stage, discard the hunk (or the selected lines)              |
+| `ghu`        | undo the last stage; in the review tab, unstage the hunk     |
+| `ghS`, `ghR` | stage, reset the whole file                                  |
+| `ghp`        | preview the hunk inline                                      |
+| `ghb`, `ghB` | blame the line, blame the file                               |
+| `ghd`, `ghD` | diff the file against the index, against the last commit     |
+| `ghl`        | list the unstaged hunks (picker)                             |
+| `gs`, `gS`   | git status picker, git stash picker                          |
+| `gw`         | toggle word diff                                             |
+| `gf`         | history of the file (or the selected lines)                  |
+| `gl`         | repository log                                               |
+| `gg`, `gL`   | lazygit, lazygit log for the file                            |
+| `]h`, `[h`   | next hunk, previous hunk                                     |
+| `ih`         | hunk text object                                             |
 
 Inside the review tab, codediff adds its own keys: `]c` `[c` hunks (across files), `]f` `[f` files, `-` stage the file, `S` and `U` stage and unstage all, `X` discard the file, `R` refresh, `t` inline or side-by-side, `gc` compact view, `q` close. Press `g?` for the full list. These keys work only in the review tab.
 
 ### `<Space>c` code and LSP
 
-| Key | Action |
-| --- | --- |
+| Key                          | Action                                                                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `gd`, `gr`, `gI`, `gy`, `gD` | definition, references, implementation, type definition, declaration (picker with preview; jumps straight there when there is one result) |
-| `K` | hover |
-| `ca`, `cr` | code action, rename |
-| `cf` | format the buffer or selection |
-| `cl` | lint now |
-| `ci`, `cI` | LSP info, formatter info |
-| `cR` | restart LSP |
+| `K`                          | hover                                                                                                                                     |
+| `ca`, `cr`                   | code action, rename                                                                                                                       |
+| `cf`                         | format the buffer or selection                                                                                                            |
+| `cl`                         | lint now                                                                                                                                  |
+| `ci`, `cI`                   | LSP info, formatter info                                                                                                                  |
+| `cR`                         | restart LSP                                                                                                                               |
 
 ### `<Space>t` test, `<Space>r` run, `<Space>d` debug
 
-| Key | Action |
-| --- | --- |
-| `tr`, `tt`, `tT` | run the nearest test, the file, all tests |
-| `tl` | rerun the last test |
-| `td` | debug the nearest test |
-| `ts`, `to`, `tO` | summary tree, output float, output panel |
-| `tw`, `tS` | watch the file, stop |
-| `]T`, `[T` | next failed test, previous failed test (`]t` `[t` are todo comments, as in LazyVim) |
-| `rr` | run a task from a template |
-| `rs` | run a shell command (failures go to quickfix) |
-| `rl`, `rt`, `ra` | rerun the last task, task list, task action |
-| `rm` | `:make` |
-| `db`, `dB` | breakpoint, conditional breakpoint |
-| `dc`, `dC` | continue or start, run to the cursor |
-| `di`, `do`, `dO` | step into, step over, step out |
-| `dl`, `dt` | run the last configuration, terminate |
-| `dv`, `dw`, `de` | debug view, watch expression, evaluate under the cursor |
+| Key              | Action                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `tr`, `tt`, `tT` | run the nearest test, the file, all tests                                           |
+| `tl`             | rerun the last test                                                                 |
+| `td`             | debug the nearest test                                                              |
+| `ts`, `to`, `tO` | summary tree, output float, output panel                                            |
+| `tw`, `tS`       | watch the file, stop                                                                |
+| `]T`, `[T`       | next failed test, previous failed test (`]t` `[t` are todo comments, as in LazyVim) |
+| `rr`             | run a task from a template                                                          |
+| `rs`             | run a shell command (failures go to quickfix)                                       |
+| `rl`, `rt`, `ra` | rerun the last task, task list, task action                                         |
+| `rm`             | `:make`                                                                             |
+| `db`, `dB`       | breakpoint, conditional breakpoint                                                  |
+| `dc`, `dC`       | continue or start, run to the cursor                                                |
+| `di`, `do`, `dO` | step into, step over, step out                                                      |
+| `dl`, `dt`       | run the last configuration, terminate                                               |
+| `dv`, `dw`, `de` | debug view, watch expression, evaluate under the cursor                             |
 
 Tests use neotest with the Go adapter. For other languages, run the test command as a task (`<Space>rr` or `<Space>rs`).
 
 ### `<Space>f` find, `<Space>s` search, `<Space>b` buffers, `<Space>x` diagnostics
 
-| Key | Action |
-| --- | --- |
-| `ff`, `fF`, `fg` | files, files (same as `ff` here: the cwd is the project root), git-tracked files |
-| `fb` | buffers |
-| `fe`, `fE` | explorer at the project root, at this file's directory |
-| `fm` | changed and new files (git status, with the diff as preview) |
-| `fr`, `fR` | recent files everywhere, in the cwd |
-| `fp`, `fc` | projects, config files |
-| `fn`, `fy` | new file, copy the relative path |
-| `sg`, `sw`, `sb`, `sB` | grep, grep the word or selection, lines in the buffer, grep open buffers |
-| `sr` | search and replace across files (grug-far; in visual mode, the selection) |
-| `st`, `sT` | todo comments, only TODO/FIX/FIXME |
-| `sd`, `sD` | diagnostics in the workspace, in the buffer |
-| `ss`, `sS` | symbols in the buffer, in the workspace |
-| `sh`, `sk`, `sc`, `sC` | help, keymaps, command history, commands |
-| `sq`, `sl`, `sm`, `sj`, `su`, `s"` | quickfix, location list, marks, jumps, undo history, registers |
-| `s/`, `sa`, `sH`, `si`, `sM` | search history, autocmds, highlights, icons, man pages |
-| `sn`, `sR` | notifications, resume |
-| `bd`, `bD`, `bo` | delete the buffer (keep the window), delete the buffer and its window, delete the others |
-| `bp`, `bP` | pin the buffer, delete the unpinned ones |
-| `br`, `bl` | delete the buffers to the right, to the left |
-| `bb`, `ba`, `bj` | switch to the other buffer (`ba` is the same), pick a buffer tab by letter |
-| `[b` `]b`, `[B` `]B` | previous and next buffer, move the buffer tab left and right |
-| `xx` | diagnostics to quickfix |
-| `xq`, `xl` | toggle quickfix, toggle the location list |
-| `xd` | diagnostics for the line |
-| `]e`, `[e` | next error, previous error |
-| `]t`, `[t` | next, previous todo comment |
+| Key                                | Action                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `ff`, `fF`, `fg`                   | files, files (same as `ff` here: the cwd is the project root), git-tracked files         |
+| `fb`                               | buffers                                                                                  |
+| `fe`, `fE`                         | explorer at the project root, at this file's directory                                   |
+| `fm`                               | changed and new files (git status, with the diff as preview)                             |
+| `fr`, `fR`                         | recent files everywhere, in the cwd                                                      |
+| `fp`, `fc`                         | projects, config files                                                                   |
+| `fn`, `fy`                         | new file, copy the relative path                                                         |
+| `sg`, `sw`, `sb`, `sB`             | grep, grep the word or selection, lines in the buffer, grep open buffers                 |
+| `sr`                               | search and replace across files (grug-far; in visual mode, the selection)                |
+| `st`, `sT`                         | todo comments, only TODO/FIX/FIXME                                                       |
+| `sd`, `sD`                         | diagnostics in the workspace, in the buffer                                              |
+| `ss`, `sS`                         | symbols in the buffer, in the workspace                                                  |
+| `sh`, `sk`, `sc`, `sC`             | help, keymaps, command history, commands                                                 |
+| `sq`, `sl`, `sm`, `sj`, `su`, `s"` | quickfix, location list, marks, jumps, undo history, registers                           |
+| `s/`, `sa`, `sH`, `si`, `sM`       | search history, autocmds, highlights, icons, man pages                                   |
+| `sn`, `sR`                         | notifications, resume                                                                    |
+| `bd`, `bD`, `bo`                   | delete the buffer (keep the window), delete the buffer and its window, delete the others |
+| `bp`, `bP`                         | pin the buffer, delete the unpinned ones                                                 |
+| `br`, `bl`                         | delete the buffers to the right, to the left                                             |
+| `bb`, `ba`, `bj`                   | switch to the other buffer (`ba` is the same), pick a buffer tab by letter               |
+| `[b` `]b`, `[B` `]B`               | previous and next buffer, move the buffer tab left and right                             |
+| `xx`                               | diagnostics to quickfix                                                                  |
+| `xq`, `xl`                         | toggle quickfix, toggle the location list                                                |
+| `xd`                               | diagnostics for the line                                                                 |
+| `]e`, `[e`                         | next error, previous error                                                               |
+| `]t`, `[t`                         | next, previous todo comment                                                              |
 
 ### `<Space>u` toggles, `<Space>q` session
 
-| Key | Action |
-| --- | --- |
-| `uw` `ur` `us` | wrap, relative numbers, spell |
-| `ud`, `uv` | diagnostics, diagnostic virtual lines |
-| `uh`, `ug` | inlay hints, indent guides |
-| `uf`, `uF` | format on save (global, buffer) |
-| `uZ`, `uu` | zoom the window, undotree |
-| `uC` | colorscheme picker |
+| Key              | Action                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| `uw` `ur` `us`   | wrap, relative numbers, spell                                                         |
+| `ud`, `uv`       | diagnostics, diagnostic virtual lines                                                 |
+| `uh`, `ug`       | inlay hints, indent guides                                                            |
+| `uf`, `uF`       | format on save (global, buffer)                                                       |
+| `uZ`, `uu`       | zoom the window, undotree                                                             |
+| `uC`             | colorscheme picker                                                                    |
 | `qs`, `qS`, `qd` | restore the session for this directory and branch, pick a session, don't save on exit |
-| `qq` | quit all |
+| `qq`             | quit all                                                                              |
 
 The which-key label of a toggle shows what pressing it does, such as **Enable wrap**.
 
 ### Editing
 
-| Key | Action |
-| --- | --- |
-| `s`, `S`, `c` | native: visual `s`/`c` replace the selection, `s` substitutes a character, `S` the line |
-| `gsa`, `gsd`, `gsr` | add, delete, replace surrounding |
-| `af` `if`, `ac` `ic`, `ao` `io` | function, class, block text objects |
-| `aa` `ia`, `aq` `iq`, `ab` `ib`, `at` `it` | argument, quote, bracket, tag text objects |
-| `]f` `[f`, `]c` `[c`, `]a` `[a` | next and previous function, class, argument (capital letter for the end) |
-| `ii`, `ai` | indent scope text object (inner, with the borders) |
-| `[i`, `]i` | top, bottom of the indent scope |
-| `[x` | jump to the start of the current scope |
+| Key                                        | Action                                                                                  |
+| ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `s`, `S`, `c`                              | native: visual `s`/`c` replace the selection, `s` substitutes a character, `S` the line |
+| `gsa`, `gsd`, `gsr`                        | add, delete, replace surrounding                                                        |
+| `af` `if`, `ac` `ic`, `ao` `io`            | function, class, block text objects                                                     |
+| `aa` `ia`, `aq` `iq`, `ab` `ib`, `at` `it` | argument, quote, bracket, tag text objects                                              |
+| `]f` `[f`, `]c` `[c`, `]a` `[a`            | next and previous function, class, argument (capital letter for the end)                |
+| `ii`, `ai`                                 | indent scope text object (inner, with the borders)                                      |
+| `[i`, `]i`                                 | top, bottom of the indent scope                                                         |
+| `[x`                                       | jump to the start of the current scope                                                  |
 
 In a diff window, `]c` and `[c` jump between changes.
 

@@ -67,20 +67,29 @@ require('lualine').setup({
     lualine_b = { 'branch' },
     lualine_c = {
       { 'filetype', icon_only = true, separator = '', padding = { left = 1, right = 0 } },
-      { 'filename', path = 1, symbols = { modified = ' ●', readonly = ' \u{f023}', unnamed = '' },
-        fmt = function(name) return vim.b.sidekick_cli and ('agent: ' .. vim.b.sidekick_cli.name) or name end },
+      {
+        'filename',
+        path = 1,
+        symbols = { modified = ' ●', readonly = ' \u{f023}', unnamed = '' },
+        fmt = function(name) return vim.b.sidekick_cli and ('agent: ' .. vim.b.sidekick_cli.name) or name end,
+      },
       'diagnostics',
     },
     lualine_x = {
       { agent_status, color = 'Special' },
       { 'lsp_status', icon = '\u{f085}' },
-      { 'diff', source = function()
-        local g = vim.b.gitsigns_status_dict
-        return g and { added = g.added, modified = g.changed, removed = g.removed }
-      end },
+      {
+        'diff',
+        source = function()
+          local g = vim.b.gitsigns_status_dict
+          return g and { added = g.added, modified = g.changed, removed = g.removed }
+        end,
+      },
     },
     lualine_y = { 'progress', 'location' },
-    lualine_z = { { function() return '\u{e725} ' .. vim.t.worktree end, cond = function() return vim.t.worktree ~= nil end } },
+    lualine_z = {
+      { function() return '\u{e725} ' .. vim.t.worktree end, cond = function() return vim.t.worktree ~= nil end },
+    },
   },
   extensions = { 'quickfix', 'man' },
 })
@@ -93,7 +102,9 @@ require('bufferline').setup({
     right_mouse_command = function(n) Snacks.bufdelete(n) end,
     diagnostics = 'nvim_lsp',
     diagnostics_indicator = function(_, _, diag)
-      return vim.trim((diag.error and '\u{f057} ' .. diag.error .. ' ' or '') .. (diag.warning and '\u{f071} ' .. diag.warning or ''))
+      return vim.trim(
+        (diag.error and '\u{f057} ' .. diag.error .. ' ' or '') .. (diag.warning and '\u{f071} ' .. diag.warning or '')
+      )
     end,
     always_show_bufferline = false,
     -- no quickfix, terminal or directory tabs. With several tabs (one per worktree task), each tab
@@ -142,8 +153,11 @@ T.option('wrap', { name = 'wrap' }):map('<leader>uw')
 T.option('relativenumber', { name = 'relative numbers' }):map('<leader>ur')
 T.option('spell', { name = 'spell' }):map('<leader>us')
 T.diagnostics():map('<leader>ud')
-T.new({ name = 'diagnostic virtual lines', get = function() return vim.diagnostic.config().virtual_lines ~= false end,
-  set = function(v) vim.diagnostic.config({ virtual_lines = v and { current_line = true } or false }) end }):map('<leader>uv')
+T.new({
+  name = 'diagnostic virtual lines',
+  get = function() return vim.diagnostic.config().virtual_lines ~= false end,
+  set = function(v) vim.diagnostic.config({ virtual_lines = v and { current_line = true } or false }) end,
+}):map('<leader>uv')
 T.inlay_hints():map('<leader>uh')
 T.indent():map('<leader>ug')
 T.zoom():map('<leader>uZ'):map('<C-w>m') -- <C-w>m: so <Space>w m zooms from window mode

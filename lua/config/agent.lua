@@ -32,7 +32,9 @@ end
 -- Show/hide the default agent for this project: reattach to its session in this cwd, else start one.
 local function toggle_agent()
   local name = M.default_agent()
-  if not name then return vim.notify('No agent CLI found: install grok or claude, or set vim.g.agent', vim.log.levels.WARN) end
+  if not name then
+    return vim.notify('No agent CLI found: install grok or claude, or set vim.g.agent', vim.log.levels.WARN)
+  end
   local State = require('sidekick.cli.state')
   if #State.get({ name = name, cwd = true }) > 0 then
     return cli().toggle({ name = name, focus = true, filter = { cwd = true } })
@@ -60,7 +62,11 @@ local function review_comment()
   vim.api.nvim_feedkeys(vim.keycode('<Esc>'), 'nx', false)
   vim.ui.input({ prompt = 'Comment for agent: ' }, function(msg)
     if not msg or msg == '' or not text then return end
-    if #text == 1 then table.insert(text[1], { ' ' .. msg }) else table.insert(text, { { msg } }) end
+    if #text == 1 then
+      table.insert(text[1], { ' ' .. msg })
+    else
+      table.insert(text, { { msg } })
+    end
     send({ text = text })
   end)
 end

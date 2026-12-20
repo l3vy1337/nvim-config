@@ -5,10 +5,15 @@ local map = function(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { desc
 require('codediff').setup({
   diff = { cycle_hunks_across_files = true, highlight_added_deleted_files = true }, -- ]c walks the whole change
   explorer = { auto_refresh = true, line_stats = { enabled = true, count_untracked = true }, focus_on_select = false },
-  keymaps = { view = {
-    toggle_explorer = '<leader>gE', focus_explorer = '<leader>ge', -- defaults shadow <leader>b / <leader>e
-    stage_hunk = '<leader>ghs', unstage_hunk = '<leader>ghu', discard_hunk = '<leader>ghr', -- same keys as gitsigns
-  } },
+  keymaps = {
+    view = {
+      toggle_explorer = '<leader>gE',
+      focus_explorer = '<leader>ge', -- defaults shadow <leader>b / <leader>e
+      stage_hunk = '<leader>ghs',
+      unstage_hunk = '<leader>ghu',
+      discard_hunk = '<leader>ghr', -- same keys as gitsigns
+    },
+  },
 })
 
 require('gitsigns').setup({
@@ -52,13 +57,20 @@ local changed, timer = {}, assert(vim.uv.new_timer())
 vim.api.nvim_create_autocmd('FileChangedShellPost', {
   callback = function(ev)
     changed[vim.fn.fnamemodify(ev.file, ':.')] = true
-    timer:start(500, 0, vim.schedule_wrap(function()
-      local files = vim.tbl_keys(changed)
-      changed = {}
-      table.sort(files)
-      vim.notify(table.concat(files, '\n') .. '\n\n<Space>gd to review', vim.log.levels.INFO,
-        { title = ('Agent changed %d file%s'):format(#files, #files == 1 and '' or 's') })
-    end))
+    timer:start(
+      500,
+      0,
+      vim.schedule_wrap(function()
+        local files = vim.tbl_keys(changed)
+        changed = {}
+        table.sort(files)
+        vim.notify(
+          table.concat(files, '\n') .. '\n\n<Space>gd to review',
+          vim.log.levels.INFO,
+          { title = ('Agent changed %d file%s'):format(#files, #files == 1 and '' or 's') }
+        )
+      end)
+    )
   end,
 })
 
@@ -89,10 +101,18 @@ map('n', '<leader>gH', '<cmd>CodeDiff HEAD<cr>', 'Review all vs HEAD')
 map('n', '<leader>gs', function() Snacks.picker.git_status() end, 'Git status (picker)')
 map('n', '<leader>gS', function() Snacks.picker.git_stash() end, 'Git stash (picker)')
 map('n', '<leader>ghl', function() Snacks.picker.git_diff() end, 'List unstaged hunks (picker)')
-map('n', '<leader>gm', function() vim.cmd('CodeDiff ' .. default_branch() .. '...') end, 'Review branch vs main (PR view)')
-map('n', '<leader>gc', function()
-  vim.notify('Checkpoint ' .. snapshot(CKPT):sub(1, 8) .. ' saved')
-end, 'Checkpoint (mark everything reviewed)')
+map(
+  'n',
+  '<leader>gm',
+  function() vim.cmd('CodeDiff ' .. default_branch() .. '...') end,
+  'Review branch vs main (PR view)'
+)
+map(
+  'n',
+  '<leader>gc',
+  function() vim.notify('Checkpoint ' .. snapshot(CKPT):sub(1, 8) .. ' saved') end,
+  'Checkpoint (mark everything reviewed)'
+)
 map('n', '<leader>gn', function()
   if select(2, git({ 'rev-parse', '--verify', '-q', CKPT })) ~= 0 then
     return vim.notify('No checkpoint yet (<leader>gc)', vim.log.levels.WARN)

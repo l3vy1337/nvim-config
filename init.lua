@@ -1,7 +1,14 @@
 vim.loader.enable()
 if not pcall(require, 'string.buffer') then
-  vim.api.nvim_echo({ { ('This config needs the official Neovim at ~/.local/bin/nvim, but this is %s (LuaJIT too old).\n'
-    .. 'Run `hash -r` or open a new terminal, then start nvim again.'):format(vim.v.progpath), 'ErrorMsg' } }, true, {})
+  vim.api.nvim_echo({
+    {
+      (
+        'This config needs the official Neovim at ~/.local/bin/nvim, but this is %s (LuaJIT too old).\n'
+        .. 'Run `hash -r` or open a new terminal, then start nvim again.'
+      ):format(vim.v.progpath),
+      'ErrorMsg',
+    },
+  }, true, {})
   return
 end
 
