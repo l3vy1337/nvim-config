@@ -166,6 +166,10 @@ map('n', '<leader>br', '<cmd>BufferLineCloseRight<cr>', 'Delete buffers to the r
 map('n', '<leader>bl', '<cmd>BufferLineCloseLeft<cr>', 'Delete buffers to the left')
 map('n', '<leader>ba', '<cmd>edit #<cr>', 'Alternate buffer')
 
+-- visual J/K move the selected lines (count works: 3J), reindent, and keep the selection
+map('x', 'J', [[:<C-u>silent! execute "'<,'>move '>+" . v:count1<cr>gv=gv]], 'Move selection down')
+map('x', 'K', [[:<C-u>silent! execute "'<,'>move '<-" . (v:count1 + 1)<cr>gv=gv]], 'Move selection up')
+
 -- windows: <C-hjkl> move (sidekick maps them inside the agent terminal too), <C-arrows> resize,
 -- <Space>w is window mode: every <C-w> key, repeatable (> > > or + + +) until <Esc>
 map('n', '<C-h>', '<C-w>h', 'Window left')
