@@ -44,7 +44,7 @@ o.sessionoptions = 'buffers,curdir,folds,globals,help,winsize' -- no 'terminal':
 vim.schedule(function() o.clipboard = 'unnamedplus' end) -- WSL: nvim finds win32yank.exe; kitty: OSC 52
 
 vim.g.loaded_nvim_dir_plugin = 1 -- directories open in the snacks explorer
-require('vim._core.ui2').enable({})
+require('vim._core.ui2').enable({ msg = { targets = { default = 'cmd', progress = 'msg' } } }) -- progress (LSP loading) in the small corner window
 
 -- Every plugin, pinned by nvim-pack-lock.json. Update: :packupdate, then :CodeDiff install.
 local gh = function(repo) return 'https://github.com/' .. repo end
